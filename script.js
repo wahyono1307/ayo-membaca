@@ -115,6 +115,7 @@ const nextButton = document.querySelector("#nextButton");
 const nextLabel = document.querySelector("#nextLabel");
 const scoreElement = document.querySelector("#score");
 const soundToggle = document.querySelector("#soundToggle");
+const resetProgressButton = document.querySelector("#resetProgressButton");
 const celebration = document.querySelector("#celebration");
 const abjadViewToggle = document.querySelector("#abjadViewToggle");
 const angkaViewToggle = document.querySelector("#angkaViewToggle");
@@ -579,6 +580,44 @@ soundToggle.addEventListener("click", () => {
   soundToggle.setAttribute("aria-pressed", String(soundEnabled));
   soundToggle.setAttribute("aria-label", soundEnabled ? "Suara aktif" : "Suara mati");
   if (soundEnabled) speak("Suara aktif");
+});
+
+resetProgressButton.addEventListener("click", () => {
+  if (!window.confirm("Hapus semua progres, bintang, dan soal yang perlu diulang di perangkat ini?")) return;
+
+  try {
+    localStorage.removeItem(progressStorageKey);
+  } catch {
+    progressStatusMessage = "Progres tidak dapat dihapus di browser ini.";
+    progressStatus.textContent = progressStatusMessage;
+    return;
+  }
+
+  score = 0;
+  currentLevel = "abjad";
+  currentIndex = 0;
+  practiceMode = "read";
+  abjadView = "single";
+  angkaView = "single";
+  gridOrder = "ordered";
+  orderedAbjad = lessons.abjad;
+  orderedAngka = angkaLessons;
+  completedQuestions.clear();
+  missedQuestions.clear();
+  reviewQueue = null;
+  reviewPosition = 0;
+  progressStatusMessage = "Progres dan bintang sudah direset.";
+  scoreElement.textContent = "0";
+  document.querySelectorAll(".level-tab").forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.level === currentLevel);
+  });
+  document.querySelectorAll(".abjad-view-button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.abjadView === abjadView);
+  });
+  document.querySelectorAll(".angka-view-button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.angkaView === angkaView);
+  });
+  render();
 });
 
 loadIndonesianVoices();

@@ -145,6 +145,20 @@ button { font: inherit; }
 
 .icon-button.muted svg { opacity: 0.35; }
 
+.reset-button {
+  min-height: 42px;
+  border: 1px solid #f0caca;
+  border-radius: 13px;
+  padding: 0 12px;
+  background: #fff6f5;
+  color: #a64c4c;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.reset-button:hover { background: #ffeae8; }
+
 .lesson-card {
   overflow: hidden;
   margin-top: 18px;
@@ -586,6 +600,7 @@ button { font: inherit; }
   .header-actions { gap: 7px; }
   .voice-control { gap: 4px; }
   .voice-control select { max-width: 120px; height: 42px; padding-left: 8px; }
+  .reset-button { min-height: 40px; padding: 0 9px; font-size: 12px; }
   .voice-status { text-align: left; }
   .lesson-card { min-height: 620px; border-radius: 22px; }
   .level-tabs { height: 66px; }
