@@ -213,6 +213,33 @@ button { font: inherit; }
   transition: width 280ms ease;
 }
 
+.mastery-row {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 42px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.review-button {
+  min-height: 32px;
+  border: 1px solid #f1d8ae;
+  border-radius: 10px;
+  padding: 4px 11px;
+  background: #fff8e9;
+  color: #a65e1b;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.review-button:hover { background: #fff0cf; }
+.review-button[hidden] { display: none; }
+
 .practice-area {
   min-height: 410px;
   display: flex;
@@ -306,6 +333,22 @@ button { font: inherit; }
 .abjad-button:hover {
   transform: translateY(-2px);
   border-color: var(--yellow);
+}
+
+.abjad-button.mastered,
+.angka-button.mastered {
+  border-color: var(--green);
+  background: #effaf4;
+  box-shadow: 0 4px 0 #89dcb1;
+}
+
+.abjad-button.mastered::after,
+.angka-button.mastered::after {
+  content: "✓";
+  display: block;
+  margin-top: -6px;
+  color: #299761;
+  font: 800 12px "Nunito", sans-serif;
 }
 
 .all-angka-grid {
@@ -546,6 +589,7 @@ button { font: inherit; }
   .level-tabs { height: 66px; }
   .level-tab { font-size: 15px; }
   .progress-row { grid-template-columns: 82px 1fr; height: 68px; padding: 0 18px; }
+  .mastery-row { padding: 4px 18px; }
   .practice-area { min-height: 400px; padding: 12px 18px 24px; }
   .word-button { min-width: 280px; min-height: 110px; }
   #wordText { font-size: clamp(48px, 15vw, 72px); }

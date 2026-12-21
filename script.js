@@ -95,6 +95,9 @@ let soundEnabled = true;
 let abjadView = "single";
 let angkaView = "single";
 const completedQuestions = new Set();
+const missedQuestions = new Set();
+let reviewQueue = null;
+let reviewPosition = 0;
 let indonesianVoices = [];
 let selectedVoice = null;
 let progressStatusMessage = "";
@@ -115,6 +118,8 @@ const wordWrap = document.querySelector(".word-wrap");
 const voiceSelect = document.querySelector("#voiceSelect");
 const voiceStatus = document.querySelector("#voiceStatus");
 const progressStatus = document.querySelector("#progressStatus");
+const masteryLabel = document.querySelector("#masteryLabel");
+const reviewButton = document.querySelector("#reviewButton");
 const wordIllustration = document.querySelector("#wordIllustration");
 const illustrationEmoji = document.querySelector("#illustrationEmoji");
 const illustrationCaption = document.querySelector("#illustrationCaption");
@@ -138,20 +143,10 @@ function loadProgress() {
     }
 
     if (Array.isArray(saved.completedQuestions)) {
-      saved.completedQuestions.forEach((questionKey) => {
-        if (typeof questionKey !== "string") return;
-        const [modeOrLevel, levelOrIndex, indexText, extra] = questionKey.split(":");
-        const mode = modeOrLevel === "read" || modeOrLevel === "listen" ? modeOrLevel : "read";
-        const level = mode === "read" && modeOrLevel !== "read" ? modeOrLevel : levelOrIndex;
-        const savedIndex = mode === "read" && modeOrLevel !== "read" ? levelOrIndex : indexText;
-        const index = Number(savedIndex);
-        if (!extra && Object.hasOwn(lessons, level)
-          && Number.isSafeInteger(index)
-          && index >= 0
-          && index < lessons[level].length) {
-          completedQuestions.add(`${mode}:${level}:${index}`);
-        }
-      });
+      loadQuestionKeys(saved.completedQuestions, completedQuestions);
+    }
+    if (Array.isArray(saved.missedQuestions)) {
+      loadQuestionKeys(saved.missedQuestions, missedQuestions);
     }
     if (saved.practiceMode === "listen" || saved.practiceMode === "read") {
       practiceMode = saved.practiceMode;
@@ -169,12 +164,31 @@ function saveProgress() {
       currentLevel,
       currentIndex,
       practiceMode,
-      completedQuestions: [...completedQuestions]
+      completedQuestions: [...completedQuestions],
+      missedQuestions: [...missedQuestions]
     }));
     progressStatus.textContent = progressStatusMessage || "Kemajuan tersimpan di perangkat ini.";
   } catch {
     progressStatus.textContent = "Kemajuan tidak dapat disimpan di browser ini.";
   }
+}
+
+function loadQuestionKeys(keys, destination) {
+  keys.forEach((questionKey) => {
+    if (typeof questionKey !== "string") return;
+    const [modeOrLevel, levelOrIndex, indexText, extra] = questionKey.split(":");
+    const hasMode = modeOrLevel === "read" || modeOrLevel === "listen";
+    const mode = hasMode ? modeOrLevel : "read";
+    const level = hasMode ? levelOrIndex : modeOrLevel;
+    const savedIndex = hasMode ? indexText : levelOrIndex;
+    const index = Number(savedIndex);
+    if (!extra && Object.hasOwn(lessons, level)
+      && Number.isSafeInteger(index)
+      && index >= 0
+      && index < lessons[level].length) {
+      destination.add(`${mode}:${level}:${index}`);
+    }
+  });
 }
 
 function speak(text) {
@@ -239,7 +253,9 @@ function shuffle(items) {
 
 function render() {
   const lessonsForLevel = lessons[currentLevel];
-  const lesson = lessonsForLevel[currentIndex];
+  const lessonIndex = getCurrentIndex();
+  const lesson = lessonsForLevel[lessonIndex];
+  const levelMisses = getLevelMisses();
 
   practiceModeToggle.hidden = (currentLevel === "abjad" && abjadView === "all")
     || (currentLevel === "angka" && angkaView === "all");
@@ -250,6 +266,11 @@ function render() {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessonsForLevel.length}`;
+  reviewButton.hidden = levelMisses.length === 0;
+  reviewButton.textContent = reviewQueue
+    ? `Keluar dari pengulangan (${reviewPosition + 1}/${reviewQueue.length})`
+    : `Ulangi soal sulit (${levelMisses.length})`;
 
   if (currentLevel === "abjad" && abjadView === "all") {
     renderAllAbjad();
@@ -258,6 +279,8 @@ function render() {
     previousButton.disabled = true;
     nextButton.disabled = true;
     wordWrap.hidden = true;
+    masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessons.abjad.length}`;
+    reviewButton.hidden = true;
     saveProgress();
     return;
   }
@@ -269,6 +292,8 @@ function render() {
     previousButton.disabled = true;
     nextButton.disabled = true;
     wordWrap.hidden = true;
+    masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessons.angka.length}`;
+    reviewButton.hidden = true;
     saveProgress();
     return;
   }
@@ -297,9 +322,13 @@ function render() {
     wordIllustration.removeAttribute("role");
     wordIllustration.removeAttribute("aria-label");
   }
-  progressLabel.textContent = `${currentIndex + 1} dari ${lessonsForLevel.length}`;
-  progressBar.style.width = `${((currentIndex + 1) / lessonsForLevel.length) * 100}%`;
-  previousButton.disabled = currentIndex === 0;
+  progressLabel.textContent = reviewQueue
+    ? `Ulangi ${reviewPosition + 1} dari ${reviewQueue.length}`
+    : `${lessonIndex + 1} dari ${lessonsForLevel.length}`;
+  progressBar.style.width = `${((lessonIndex + 1) / lessonsForLevel.length) * 100}%`;
+  previousButton.disabled = reviewQueue ? reviewQueue.length < 2 : lessonIndex === 0;
+  nextButton.disabled = reviewQueue ? reviewQueue.length < 2 : false;
+  nextButton.lastChild.textContent = reviewQueue ? " Berikutnya" : " Selanjutnya";
 
   answerChoices.innerHTML = "";
   answerChoices.className = "answer-grid";
@@ -319,7 +348,23 @@ function render() {
 }
 
 function getQuestionKey() {
-  return `${practiceMode}:${currentLevel}:${currentIndex}`;
+  return `${practiceMode}:${currentLevel}:${getCurrentIndex()}`;
+}
+
+function getCurrentIndex() {
+  return reviewQueue ? reviewQueue[reviewPosition] : currentIndex;
+}
+
+function getLevelMastery() {
+  return lessons[currentLevel].filter((_, index) =>
+    completedQuestions.has(`${practiceMode}:${currentLevel}:${index}`)
+  ).length;
+}
+
+function getLevelMisses() {
+  return lessons[currentLevel]
+    .map((_, index) => `${practiceMode}:${currentLevel}:${index}`)
+    .filter((questionKey) => missedQuestions.has(questionKey));
 }
 
 function renderAllAbjad() {
@@ -333,6 +378,9 @@ function renderAllAbjad() {
     button.className = "abjad-button";
     button.textContent = lesson.text;
     button.setAttribute("aria-label", `Huruf ${lesson.text}`);
+    if (completedQuestions.has(`${practiceMode}:abjad:${lessons.abjad.indexOf(lesson)}`)) {
+      button.classList.add("mastered");
+    }
     button.addEventListener("click", () => speak(lesson.speak));
     answerChoices.appendChild(button);
   });
@@ -348,6 +396,9 @@ function renderAllAngka() {
     button.className = "angka-button";
     button.textContent = lesson.text;
     button.setAttribute("aria-label", `Angka ${lesson.text}, ${lesson.speak}`);
+    if (completedQuestions.has(`${practiceMode}:angka:${Number(lesson.text) - 1}`)) {
+      button.classList.add("mastered");
+    }
     button.addEventListener("click", () => speak(lesson.speak));
     answerChoices.appendChild(button);
   });
@@ -357,22 +408,36 @@ function checkAnswer(button, choice) {
   const questionKey = getQuestionKey();
   if (completedQuestions.has(questionKey) || button.disabled) return;
 
-  const lesson = lessons[currentLevel][currentIndex];
+  const lesson = lessons[currentLevel][getCurrentIndex()];
   if (choice === lesson.text) {
     completedQuestions.add(questionKey);
+    missedQuestions.delete(questionKey);
     button.classList.add("correct");
     score += 1;
     scoreElement.textContent = score;
-    answerChoices.querySelectorAll("button").forEach((answerButton) => {
-      answerButton.disabled = true;
-    });
+    if (reviewQueue) {
+      reviewQueue = reviewQueue.filter((index) => missedQuestions.has(`${practiceMode}:${currentLevel}:${index}`));
+      reviewPosition = Math.min(reviewPosition, Math.max(0, reviewQueue.length - 1));
+      if (reviewQueue.length === 0) {
+        reviewQueue = null;
+        reviewPosition = 0;
+        progressStatusMessage = "Bagus! Semua soal sulit di level ini sudah diulang.";
+      }
+    }
     render();
     saveProgress();
     speak(lesson.speak);
     celebrate();
   } else {
+    missedQuestions.add(questionKey);
     button.classList.add("wrong");
     button.disabled = true;
+    masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessons[currentLevel].length}`;
+    reviewButton.hidden = false;
+    reviewButton.textContent = reviewQueue
+      ? `Keluar dari pengulangan (${reviewPosition + 1}/${reviewQueue.length})`
+      : `Ulangi soal sulit (${getLevelMisses().length})`;
+    saveProgress();
     speak("Coba lagi");
   }
 }
@@ -395,6 +460,8 @@ document.querySelectorAll(".level-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     currentLevel = tab.dataset.level;
     currentIndex = 0;
+    reviewQueue = null;
+    reviewPosition = 0;
     document.querySelectorAll(".level-tab").forEach((levelTab) => {
       levelTab.classList.toggle("active", levelTab === tab);
     });
@@ -405,6 +472,8 @@ document.querySelectorAll(".level-tab").forEach((tab) => {
 document.querySelectorAll(".practice-mode-button").forEach((button) => {
   button.addEventListener("click", () => {
     practiceMode = button.dataset.practiceMode;
+    reviewQueue = null;
+    reviewPosition = 0;
     render();
     if (practiceMode === "listen") speak(lessons[currentLevel][currentIndex].speak);
   });
@@ -418,6 +487,20 @@ document.querySelectorAll(".abjad-view-button").forEach((button) => {
     answerChoices.className = abjadView === "all" ? "all-abjad-grid" : "answer-grid";
     render();
   });
+});
+
+reviewButton.addEventListener("click", () => {
+  if (reviewQueue) {
+    reviewQueue = null;
+    reviewPosition = 0;
+  } else {
+    reviewQueue = getLevelMisses().map((questionKey) => Number(questionKey.split(":")[2]));
+    reviewPosition = 0;
+    if (reviewQueue.length > 0 && practiceMode === "listen") {
+      speak(lessons[currentLevel][getCurrentIndex()].speak);
+    }
+  }
+  render();
 });
 
 document.querySelectorAll(".angka-view-button").forEach((button) => {
@@ -441,16 +524,24 @@ voiceSelect.addEventListener("change", () => {
 });
 
 previousButton.addEventListener("click", () => {
-  if (currentIndex > 0) {
+  if (reviewQueue && reviewQueue.length > 1) {
+    reviewPosition = (reviewPosition - 1 + reviewQueue.length) % reviewQueue.length;
+    render();
+  } else if (currentIndex > 0) {
     currentIndex -= 1;
     render();
   }
 });
 
 nextButton.addEventListener("click", () => {
-  const list = lessons[currentLevel];
-  currentIndex = (currentIndex + 1) % list.length;
+  if (reviewQueue && reviewQueue.length > 1) {
+    reviewPosition = (reviewPosition + 1) % reviewQueue.length;
+  } else {
+    const list = lessons[currentLevel];
+    currentIndex = (currentIndex + 1) % list.length;
+  }
   render();
+  if (reviewQueue && practiceMode === "listen") speak(lessons[currentLevel][getCurrentIndex()].speak);
 });
 
 soundToggle.addEventListener("click", () => {
