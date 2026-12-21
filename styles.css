@@ -231,6 +231,33 @@ button { font: inherit; }
   background: #f4f1e9;
 }
 
+.practice-mode-toggle {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 5px;
+  border-radius: 14px;
+  background: #f4f1e9;
+}
+
+.practice-mode-button {
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.practice-mode-button.active {
+  background: white;
+  color: var(--blue);
+  box-shadow: 0 3px 10px rgba(84, 70, 45, 0.08);
+}
+
 .abjad-view-toggle[hidden] { display: none; }
 
 .abjad-view-button,
@@ -375,6 +402,32 @@ button { font: inherit; }
   text-shadow: 0 4px 0 #f3eee4;
   transition: transform 160ms ease;
 }
+
+.listen-instruction {
+  display: block;
+  max-width: 360px;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.listen-instruction[hidden] { display: none; }
+
+.word-button.listening {
+  min-width: 320px;
+}
+
+.word-button.listening .listen-badge {
+  position: static;
+  width: 76px;
+  height: 76px;
+  margin: 18px auto 0;
+  border-width: 0;
+}
+
+.word-button.listening .listen-badge svg { width: 36px; }
 
 .word-button:active #wordText { transform: scale(0.96); }
 

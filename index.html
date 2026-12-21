@@ -50,6 +50,10 @@
         </div>
 
         <div class="practice-area">
+          <div id="practiceModeToggle" class="practice-mode-toggle" role="group" aria-label="Mode latihan">
+            <button class="practice-mode-button active" type="button" data-practice-mode="read" aria-pressed="true">Baca &amp; pilih</button>
+            <button class="practice-mode-button" type="button" data-practice-mode="listen" aria-pressed="false">Dengar &amp; pilih</button>
+          </div>
           <div id="abjadViewToggle" class="abjad-view-toggle" aria-label="Mode tampilan abjad" hidden>
             <button class="abjad-view-button active" type="button" data-abjad-view="single">Satu per satu</button>
             <button class="abjad-view-button" type="button" data-abjad-view="all">Semua abjad</button>
@@ -62,6 +66,7 @@
             <span id="levelLabel" class="level-label">Suku Kata</span>
             <button id="wordButton" class="word-button" type="button" aria-label="Dengarkan kata">
               <span id="wordText">ba - bi - bu</span>
+              <span id="listenInstruction" class="listen-instruction" hidden>Dengarkan baik-baik, lalu pilih jawaban.</span>
               <span class="listen-badge" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Zm4.5 2.5a7 7 0 0 1 0 9M18 5a10 10 0 0 1 0 14" /></svg>
               </span>

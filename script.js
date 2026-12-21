@@ -89,6 +89,7 @@ const levelNames = { abjad: "Abjad", suku: "Suku Kata", kata: "Kata", kalimat: "
 const progressStorageKey = "ayo-membaca-progress-v1";
 let currentLevel = "abjad";
 let currentIndex = 0;
+let practiceMode = "read";
 let score = 0;
 let soundEnabled = true;
 let abjadView = "single";
@@ -117,6 +118,8 @@ const progressStatus = document.querySelector("#progressStatus");
 const wordIllustration = document.querySelector("#wordIllustration");
 const illustrationEmoji = document.querySelector("#illustrationEmoji");
 const illustrationCaption = document.querySelector("#illustrationCaption");
+const practiceModeToggle = document.querySelector("#practiceModeToggle");
+const listenInstruction = document.querySelector("#listenInstruction");
 let speechSequenceId = 0;
 
 function loadProgress() {
@@ -137,15 +140,21 @@ function loadProgress() {
     if (Array.isArray(saved.completedQuestions)) {
       saved.completedQuestions.forEach((questionKey) => {
         if (typeof questionKey !== "string") return;
-        const [level, indexText, extra] = questionKey.split(":");
-        const index = Number(indexText);
+        const [modeOrLevel, levelOrIndex, indexText, extra] = questionKey.split(":");
+        const mode = modeOrLevel === "read" || modeOrLevel === "listen" ? modeOrLevel : "read";
+        const level = mode === "read" && modeOrLevel !== "read" ? modeOrLevel : levelOrIndex;
+        const savedIndex = mode === "read" && modeOrLevel !== "read" ? levelOrIndex : indexText;
+        const index = Number(savedIndex);
         if (!extra && Object.hasOwn(lessons, level)
           && Number.isSafeInteger(index)
           && index >= 0
           && index < lessons[level].length) {
-          completedQuestions.add(questionKey);
+          completedQuestions.add(`${mode}:${level}:${index}`);
         }
       });
+    }
+    if (saved.practiceMode === "listen" || saved.practiceMode === "read") {
+      practiceMode = saved.practiceMode;
     }
   } catch {
     progressStatusMessage = "Data kemajuan rusak; kemajuan baru akan disimpan dari awal.";
@@ -159,6 +168,7 @@ function saveProgress() {
       score,
       currentLevel,
       currentIndex,
+      practiceMode,
       completedQuestions: [...completedQuestions]
     }));
     progressStatus.textContent = progressStatusMessage || "Kemajuan tersimpan di perangkat ini.";
@@ -231,8 +241,15 @@ function render() {
   const lessonsForLevel = lessons[currentLevel];
   const lesson = lessonsForLevel[currentIndex];
 
+  practiceModeToggle.hidden = (currentLevel === "abjad" && abjadView === "all")
+    || (currentLevel === "angka" && angkaView === "all");
   abjadViewToggle.hidden = currentLevel !== "abjad";
   angkaViewToggle.hidden = currentLevel !== "angka";
+  document.querySelectorAll(".practice-mode-button").forEach((button) => {
+    const active = button.dataset.practiceMode === practiceMode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
 
   if (currentLevel === "abjad" && abjadView === "all") {
     renderAllAbjad();
@@ -260,9 +277,17 @@ function render() {
   nextButton.disabled = false;
 
   wordText.textContent = lesson.text;
+  wordText.hidden = practiceMode === "listen";
+  listenInstruction.hidden = practiceMode !== "listen";
+  document.querySelector("#wordButton").classList.toggle("listening", practiceMode === "listen");
+  document.querySelector("#wordButton").setAttribute(
+    "aria-label",
+    practiceMode === "listen" ? "Putar ulang suara soal" : "Dengarkan kata"
+  );
   levelLabel.textContent = levelNames[currentLevel];
   const illustration = currentLevel === "kata" ? lesson : null;
-  wordIllustration.hidden = !illustration?.emoji;
+  const completed = completedQuestions.has(getQuestionKey());
+  wordIllustration.hidden = !illustration?.emoji || (practiceMode === "listen" && !completed);
   if (illustration?.emoji) {
     illustrationEmoji.textContent = illustration.emoji;
     illustrationCaption.textContent = illustration.text;
@@ -278,19 +303,23 @@ function render() {
 
   answerChoices.innerHTML = "";
   answerChoices.className = "answer-grid";
-  const questionKey = `${currentLevel}:${currentIndex}`;
-  const completed = completedQuestions.has(questionKey);
+  const questionKey = getQuestionKey();
+  const questionCompleted = completedQuestions.has(questionKey);
   shuffle(lesson.choices).forEach((choice) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "answer-button";
     button.textContent = choice;
-    button.disabled = completed;
-    if (completed && choice === lesson.text) button.classList.add("correct");
+    button.disabled = questionCompleted;
+    if (questionCompleted && choice === lesson.text) button.classList.add("correct");
     button.addEventListener("click", () => checkAnswer(button, choice));
     answerChoices.appendChild(button);
   });
   saveProgress();
+}
+
+function getQuestionKey() {
+  return `${practiceMode}:${currentLevel}:${currentIndex}`;
 }
 
 function renderAllAbjad() {
@@ -325,7 +354,7 @@ function renderAllAngka() {
 }
 
 function checkAnswer(button, choice) {
-  const questionKey = `${currentLevel}:${currentIndex}`;
+  const questionKey = getQuestionKey();
   if (completedQuestions.has(questionKey) || button.disabled) return;
 
   const lesson = lessons[currentLevel][currentIndex];
@@ -337,6 +366,7 @@ function checkAnswer(button, choice) {
     answerChoices.querySelectorAll("button").forEach((answerButton) => {
       answerButton.disabled = true;
     });
+    render();
     saveProgress();
     speak(lesson.speak);
     celebrate();
@@ -369,6 +399,14 @@ document.querySelectorAll(".level-tab").forEach((tab) => {
       levelTab.classList.toggle("active", levelTab === tab);
     });
     render();
+  });
+});
+
+document.querySelectorAll(".practice-mode-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    practiceMode = button.dataset.practiceMode;
+    render();
+    if (practiceMode === "listen") speak(lessons[currentLevel][currentIndex].speak);
   });
 });
 
