@@ -66,6 +66,37 @@ button { font: inherit; }
 
 .header-actions { display: flex; align-items: center; gap: 10px; }
 
+.voice-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.voice-control select {
+  max-width: 190px;
+  height: 44px;
+  border: 1px solid #eee6d4;
+  border-radius: 14px;
+  padding: 0 30px 0 12px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.voice-status {
+  min-height: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+.voice-status:not(:empty) { margin-top: 4px; }
+
 .score {
   display: flex;
   align-items: center;
@@ -412,9 +443,13 @@ button { font: inherit; }
 
 @media (max-width: 680px) {
   .app-shell { width: min(100% - 24px, 1120px); padding-top: 12px; }
-  .topbar { height: 64px; }
+  .topbar { height: auto; min-height: 64px; flex-wrap: wrap; row-gap: 10px; padding-bottom: 6px; }
   .brand { font-size: 20px; }
   .brand-icon { width: 42px; height: 42px; }
+  .header-actions { gap: 7px; }
+  .voice-control { gap: 4px; }
+  .voice-control select { max-width: 120px; height: 42px; padding-left: 8px; }
+  .voice-status { text-align: left; }
   .lesson-card { min-height: 620px; border-radius: 22px; }
   .level-tabs { height: 66px; }
   .level-tab { font-size: 15px; }

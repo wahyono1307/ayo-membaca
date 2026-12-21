@@ -92,6 +92,9 @@ let score = 0;
 let soundEnabled = true;
 let abjadView = "single";
 let angkaView = "single";
+const completedQuestions = new Set();
+let indonesianVoices = [];
+let selectedVoice = null;
 
 const wordText = document.querySelector("#wordText");
 const levelLabel = document.querySelector("#levelLabel");
@@ -106,13 +109,14 @@ const celebration = document.querySelector("#celebration");
 const abjadViewToggle = document.querySelector("#abjadViewToggle");
 const angkaViewToggle = document.querySelector("#angkaViewToggle");
 const wordWrap = document.querySelector(".word-wrap");
+const voiceSelect = document.querySelector("#voiceSelect");
+const voiceStatus = document.querySelector("#voiceStatus");
 let speechSequenceId = 0;
 
 function speak(text) {
   if (!soundEnabled || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const voices = window.speechSynthesis.getVoices();
-  const indonesianVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith("id"));
+  const indonesianVoice = selectedVoice || indonesianVoices[0];
   const isSyllableLesson = currentLevel === "suku" && text.trim().split(/\s+/).length > 1;
   const parts = isSyllableLesson ? text.trim().split(/\s+/) : [text];
   const sequenceId = ++speechSequenceId;
@@ -138,6 +142,31 @@ function speak(text) {
   }
 
   speakNextPart();
+}
+
+function loadIndonesianVoices() {
+  if (!("speechSynthesis" in window)) {
+    voiceSelect.disabled = true;
+    voiceStatus.textContent = "Browser ini tidak mendukung suara otomatis.";
+    return;
+  }
+
+  const selectedVoiceURI = selectedVoice?.voiceURI;
+  indonesianVoices = window.speechSynthesis.getVoices()
+    .filter((voice) => voice.lang.toLowerCase().startsWith("id"));
+  voiceSelect.replaceChildren(new Option("Otomatis", "auto"));
+
+  indonesianVoices.forEach((voice, index) => {
+    voiceSelect.add(new Option(`${voice.name} (${voice.lang})`, String(index)));
+  });
+  selectedVoice = indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI) || null;
+  voiceSelect.value = selectedVoice
+    ? String(indonesianVoices.indexOf(selectedVoice))
+    : "auto";
+
+  voiceStatus.textContent = indonesianVoices.length
+    ? ""
+    : "Suara Bahasa Indonesia belum tersedia; akan digunakan suara bawaan browser.";
 }
 
 function shuffle(items) {
@@ -181,11 +210,16 @@ function render() {
   previousButton.disabled = currentIndex === 0;
 
   answerChoices.innerHTML = "";
+  answerChoices.className = "answer-grid";
+  const questionKey = `${currentLevel}:${currentIndex}`;
+  const completed = completedQuestions.has(questionKey);
   shuffle(lesson.choices).forEach((choice) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "answer-button";
     button.textContent = choice;
+    button.disabled = completed;
+    if (completed && choice === lesson.text) button.classList.add("correct");
     button.addEventListener("click", () => checkAnswer(button, choice));
     answerChoices.appendChild(button);
   });
@@ -223,15 +257,23 @@ function renderAllAngka() {
 }
 
 function checkAnswer(button, choice) {
+  const questionKey = `${currentLevel}:${currentIndex}`;
+  if (completedQuestions.has(questionKey) || button.disabled) return;
+
   const lesson = lessons[currentLevel][currentIndex];
   if (choice === lesson.text) {
+    completedQuestions.add(questionKey);
     button.classList.add("correct");
     score += 1;
     scoreElement.textContent = score;
+    answerChoices.querySelectorAll("button").forEach((answerButton) => {
+      answerButton.disabled = true;
+    });
     speak(lesson.speak);
     celebrate();
   } else {
     button.classList.add("wrong");
+    button.disabled = true;
     speak("Coba lagi");
   }
 }
@@ -284,6 +326,12 @@ document.querySelector("#wordButton").addEventListener("click", () => {
   speak(lessons[currentLevel][currentIndex].speak);
 });
 
+voiceSelect.addEventListener("change", () => {
+  selectedVoice = voiceSelect.value === "auto"
+    ? null
+    : indonesianVoices[Number(voiceSelect.value)] || null;
+});
+
 previousButton.addEventListener("click", () => {
   if (currentIndex > 0) {
     currentIndex -= 1;
@@ -305,5 +353,8 @@ soundToggle.addEventListener("click", () => {
   if (soundEnabled) speak("Suara aktif");
 });
 
-window.speechSynthesis?.getVoices();
+loadIndonesianVoices();
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.addEventListener("voiceschanged", loadIndonesianVoices);
+}
 render();

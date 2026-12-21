@@ -15,6 +15,12 @@
           <span>Ayo Membaca</span>
         </button>
         <div class="header-actions">
+          <label class="voice-control" for="voiceSelect">
+            <span>Suara</span>
+            <select id="voiceSelect" aria-describedby="voiceStatus">
+              <option value="auto">Otomatis</option>
+            </select>
+          </label>
           <div class="score" aria-label="Skor bintang">
             <span aria-hidden="true">★</span>
             <strong id="score">0</strong>
@@ -24,6 +30,7 @@
           </button>
         </div>
       </header>
+      <p id="voiceStatus" class="voice-status" aria-live="polite"></p>
 
       <section class="lesson-card" aria-label="Pelajaran membaca">
         <nav class="level-tabs" aria-label="Level belajar">
