@@ -106,19 +106,38 @@ const celebration = document.querySelector("#celebration");
 const abjadViewToggle = document.querySelector("#abjadViewToggle");
 const angkaViewToggle = document.querySelector("#angkaViewToggle");
 const wordWrap = document.querySelector(".word-wrap");
+let speechSequenceId = 0;
 
 function speak(text) {
   if (!soundEnabled || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "id-ID";
-  utterance.rate = 0.78;
-  utterance.pitch = 1.08;
-
   const voices = window.speechSynthesis.getVoices();
   const indonesianVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith("id"));
-  if (indonesianVoice) utterance.voice = indonesianVoice;
-  window.speechSynthesis.speak(utterance);
+  const isSyllableLesson = currentLevel === "suku" && text.trim().split(/\s+/).length > 1;
+  const parts = isSyllableLesson ? text.trim().split(/\s+/) : [text];
+  const sequenceId = ++speechSequenceId;
+  let partIndex = 0;
+
+  function speakNextPart() {
+    if (sequenceId !== speechSequenceId || partIndex >= parts.length) return;
+
+    const utterance = new SpeechSynthesisUtterance(parts[partIndex]);
+    utterance.lang = "id-ID";
+    utterance.rate = isSyllableLesson ? 0.68 : 0.78;
+    utterance.pitch = 1.08;
+    if (indonesianVoice) utterance.voice = indonesianVoice;
+
+    utterance.onend = () => {
+      partIndex += 1;
+      if (partIndex < parts.length && sequenceId === speechSequenceId) {
+        window.setTimeout(speakNextPart, isSyllableLesson ? 450 : 0);
+      }
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  speakNextPart();
 }
 
 function shuffle(items) {
