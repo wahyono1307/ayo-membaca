@@ -54,7 +54,7 @@ const lessons = {
   ],
   suku: [
     { text: "ba - bi - bu", speak: "ba bi bu", choices: ["ba - bi - bu", "da - di - du", "ma - mi - mu"] },
-    { text: "ca - ci - cu", speak: "ca ci cu", choices: ["ga - gi - gu", "ca - ci - cu", "ja - ji - ju"] },
+    { text: "ca - ci - cu", speak: "cha chi chu", choices: ["ga - gi - gu", "ca - ci - cu", "ja - ji - ju"] },
     { text: "da - di - du", speak: "da di du", choices: ["da - di - du", "na - ni - nu", "ta - ti - tu"] },
     { text: "ka - ki - ku", speak: "ka ki ku", choices: ["pa - pi - pu", "ka - ki - ku", "sa - si - su"] },
     { text: "ma - mi - mu", speak: "ma mi mu", choices: ["ha - hi - hu", "la - li - lu", "ma - mi - mu"] },
