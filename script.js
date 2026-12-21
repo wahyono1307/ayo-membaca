@@ -94,6 +94,9 @@ let score = 0;
 let soundEnabled = true;
 let abjadView = "single";
 let angkaView = "single";
+let gridOrder = "ordered";
+let orderedAbjad = lessons.abjad;
+let orderedAngka = angkaLessons;
 const completedQuestions = new Set();
 const missedQuestions = new Set();
 let reviewQueue = null;
@@ -109,11 +112,13 @@ const progressBar = document.querySelector("#progressBar");
 const answerChoices = document.querySelector("#answerChoices");
 const previousButton = document.querySelector("#previousButton");
 const nextButton = document.querySelector("#nextButton");
+const nextLabel = document.querySelector("#nextLabel");
 const scoreElement = document.querySelector("#score");
 const soundToggle = document.querySelector("#soundToggle");
 const celebration = document.querySelector("#celebration");
 const abjadViewToggle = document.querySelector("#abjadViewToggle");
 const angkaViewToggle = document.querySelector("#angkaViewToggle");
+const gridOrderToggle = document.querySelector("#gridOrderToggle");
 const wordWrap = document.querySelector(".word-wrap");
 const voiceSelect = document.querySelector("#voiceSelect");
 const voiceStatus = document.querySelector("#voiceStatus");
@@ -151,6 +156,9 @@ function loadProgress() {
     if (saved.practiceMode === "listen" || saved.practiceMode === "read") {
       practiceMode = saved.practiceMode;
     }
+    if (saved.gridOrder === "ordered" || saved.gridOrder === "random") {
+      setGridOrder(saved.gridOrder);
+    }
   } catch {
     progressStatusMessage = "Data kemajuan rusak; kemajuan baru akan disimpan dari awal.";
     progressStatus.textContent = progressStatusMessage;
@@ -164,6 +172,7 @@ function saveProgress() {
       currentLevel,
       currentIndex,
       practiceMode,
+      gridOrder,
       completedQuestions: [...completedQuestions],
       missedQuestions: [...missedQuestions]
     }));
@@ -257,6 +266,15 @@ function render() {
   const lesson = lessonsForLevel[lessonIndex];
   const levelMisses = getLevelMisses();
 
+  nextLabel.textContent = reviewQueue ? "Berikutnya" : "Selanjutnya";
+  const allGridVisible = (currentLevel === "abjad" && abjadView === "all")
+    || (currentLevel === "angka" && angkaView === "all");
+  gridOrderToggle.hidden = !allGridVisible;
+  document.querySelectorAll(".grid-order-button").forEach((button) => {
+    const active = button.dataset.gridOrder === gridOrder;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
   practiceModeToggle.hidden = (currentLevel === "abjad" && abjadView === "all")
     || (currentLevel === "angka" && angkaView === "all");
   abjadViewToggle.hidden = currentLevel !== "abjad";
@@ -328,8 +346,6 @@ function render() {
   progressBar.style.width = `${((lessonIndex + 1) / lessonsForLevel.length) * 100}%`;
   previousButton.disabled = reviewQueue ? reviewQueue.length < 2 : lessonIndex === 0;
   nextButton.disabled = reviewQueue ? reviewQueue.length < 2 : false;
-  nextButton.lastChild.textContent = reviewQueue ? " Berikutnya" : " Selanjutnya";
-
   answerChoices.innerHTML = "";
   answerChoices.className = "answer-grid";
   const questionKey = getQuestionKey();
@@ -367,8 +383,14 @@ function getLevelMisses() {
     .filter((questionKey) => missedQuestions.has(questionKey));
 }
 
+function setGridOrder(order) {
+  gridOrder = order;
+  orderedAbjad = order === "random" ? shuffle(lessons.abjad) : lessons.abjad;
+  orderedAngka = order === "random" ? shuffle(angkaLessons) : angkaLessons;
+}
+
 function renderAllAbjad() {
-  const lessonList = lessons.abjad;
+  const lessonList = orderedAbjad;
   answerChoices.innerHTML = "";
   answerChoices.className = "all-abjad-grid";
 
@@ -390,7 +412,7 @@ function renderAllAngka() {
   answerChoices.innerHTML = "";
   answerChoices.className = "all-angka-grid";
 
-  angkaLessons.forEach((lesson) => {
+  orderedAngka.forEach((lesson) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "angka-button";
@@ -509,6 +531,13 @@ document.querySelectorAll(".angka-view-button").forEach((button) => {
     button.classList.add("active");
     angkaView = button.dataset.angkaView;
     answerChoices.className = angkaView === "all" ? "all-angka-grid" : "answer-grid";
+    render();
+  });
+});
+
+document.querySelectorAll(".grid-order-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    setGridOrder(button.dataset.gridOrder);
     render();
   });
 });

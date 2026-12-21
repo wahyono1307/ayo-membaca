@@ -288,7 +288,8 @@ button { font: inherit; }
 .abjad-view-toggle[hidden] { display: none; }
 
 .abjad-view-button,
-.angka-view-button {
+.angka-view-button,
+.grid-order-button {
   height: 38px;
   border: 0;
   border-radius: 10px;
@@ -301,7 +302,8 @@ button { font: inherit; }
 }
 
 .abjad-view-button.active,
-.angka-view-button.active {
+.angka-view-button.active,
+.grid-order-button.active {
   background: white;
   color: var(--blue);
   box-shadow: 0 3px 10px rgba(84, 70, 45, 0.08);

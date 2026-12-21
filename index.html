@@ -66,6 +66,10 @@
             <button class="angka-view-button active" type="button" data-angka-view="single">Satu per satu</button>
             <button class="angka-view-button" type="button" data-angka-view="all">Semua angka</button>
           </div>
+          <div id="gridOrderToggle" class="abjad-view-toggle" role="group" aria-label="Urutan abjad dan angka" hidden>
+            <button class="grid-order-button active" type="button" data-grid-order="ordered" aria-pressed="true">Urut</button>
+            <button class="grid-order-button" type="button" data-grid-order="random" aria-pressed="false">Acak</button>
+          </div>
           <div class="word-wrap">
             <span id="levelLabel" class="level-label">Suku Kata</span>
             <button id="wordButton" class="word-button" type="button" aria-label="Dengarkan kata">
@@ -90,7 +94,7 @@
             Sebelumnya
           </button>
           <button id="nextButton" class="nav-button primary" type="button">
-            Selanjutnya
+            <span id="nextLabel">Selanjutnya</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
           </button>
         </footer>
