@@ -1,0 +1,290 @@
+function angkaIndonesia(n) {
+  const dasar = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan"];
+  if (n === 10) return "sepuluh";
+  if (n === 11) return "sebelas";
+  if (n === 100) return "seratus";
+  if (n < 10) return dasar[n];
+  if (n < 20) return `${dasar[n - 10]} belas`;
+  if (n < 100) {
+    const puluhan = ["", "", "dua puluh", "tiga puluh", "empat puluh", "lima puluh", "enam puluh", "tujuh puluh", "delapan puluh", "sembilan puluh"];
+    const satuan = n % 10;
+    return satuan ? `${puluhan[Math.floor(n / 10)]} ${dasar[satuan]}` : puluhan[Math.floor(n / 10)];
+  }
+  return "";
+}
+
+const angkaLessons = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  const candidates = new Set([number, number > 1 ? number - 1 : number + 1, number < 100 ? number + 1 : number - 1]);
+  return {
+    text: String(number),
+    speak: angkaIndonesia(number),
+    choices: shuffle([...candidates].map(String))
+  };
+});
+
+const lessons = {
+  abjad: [
+    { text: "A", speak: "A", choices: ["A", "B", "C"] },
+    { text: "B", speak: "B", choices: ["D", "B", "P"] },
+    { text: "C", speak: "C", choices: ["G", "C", "S"] },
+    { text: "D", speak: "D", choices: ["D", "O", "B"] },
+    { text: "E", speak: "E", choices: ["F", "E", "I"] },
+    { text: "F", speak: "F", choices: ["T", "V", "F"] },
+    { text: "G", speak: "G", choices: ["G", "C", "J"] },
+    { text: "H", speak: "H", choices: ["N", "H", "M"] },
+    { text: "I", speak: "I", choices: ["I", "L", "T"] },
+    { text: "J", speak: "J", choices: ["J", "G", "Y"] },
+    { text: "K", speak: "K", choices: ["X", "K", "R"] },
+    { text: "L", speak: "L", choices: ["I", "L", "T"] },
+    { text: "M", speak: "M", choices: ["M", "N", "W"] },
+    { text: "N", speak: "N", choices: ["H", "M", "N"] },
+    { text: "O", speak: "O", choices: ["C", "Q", "O"] },
+    { text: "P", speak: "P", choices: ["P", "R", "B"] },
+    { text: "Q", speak: "Kyu", choices: ["G", "Q", "O"] },
+    { text: "R", speak: "R", choices: ["R", "P", "K"] },
+    { text: "S", speak: "S", choices: ["S", "C", "Z"] },
+    { text: "T", speak: "T", choices: ["L", "T", "I"] },
+    { text: "U", speak: "U", choices: ["V", "U", "Y"] },
+    { text: "V", speak: "V", choices: ["F", "V", "W"] },
+    { text: "W", speak: "W", choices: ["M", "W", "V"] },
+    { text: "X", speak: "X", choices: ["X", "K", "Y"] },
+    { text: "Y", speak: "Y", choices: ["Y", "J", "V"] },
+    { text: "Z", speak: "Z", choices: ["Z", "S", "X"] }
+  ],
+  suku: [
+    { text: "ba - bi - bu", speak: "ba bi bu", choices: ["ba - bi - bu", "da - di - du", "ma - mi - mu"] },
+    { text: "ca - ci - cu", speak: "ca ci cu", choices: ["ga - gi - gu", "ca - ci - cu", "ja - ji - ju"] },
+    { text: "da - di - du", speak: "da di du", choices: ["da - di - du", "na - ni - nu", "ta - ti - tu"] },
+    { text: "ka - ki - ku", speak: "ka ki ku", choices: ["pa - pi - pu", "ka - ki - ku", "sa - si - su"] },
+    { text: "ma - mi - mu", speak: "ma mi mu", choices: ["ha - hi - hu", "la - li - lu", "ma - mi - mu"] },
+    { text: "na - ni - nu", speak: "na ni nu", choices: ["ra - ri - ru", "na - ni - nu", "ya - yi - yu"] },
+    { text: "pa - pi - pu", speak: "pa pi pu", choices: ["pa - pi - pu", "fa - fi - fu", "wa - wi - wu"] },
+    { text: "sa - si - su", speak: "sa si su", choices: ["za - zi - zu", "sa - si - su", "ka - ki - ku"] }
+  ],
+  kata: [
+    { text: "baca", speak: "baca", choices: ["baca", "kaca", "saja"] },
+    { text: "mata", speak: "mata", choices: ["bata", "mata", "rasa"] },
+    { text: "kuda", speak: "kuda", choices: ["kuda", "buda", "puda"] },
+    { text: "bola", speak: "bola", choices: ["sola", "bola", "mola"] },
+    { text: "sapi", speak: "sapi", choices: ["sapi", "sali", "sari"] },
+    { text: "buku", speak: "buku", choices: ["bulu", "buku", "kuku"] },
+    { text: "rumah", speak: "rumah", choices: ["rumah", "runah", "rumal"] },
+    { text: "sekolah", speak: "sekolah", choices: ["seolah", "sekolah", "sekorah"] }
+  ],
+  kalimat: [
+    { text: "Ini bola.", speak: "Ini bola.", choices: ["Ini bola.", "Ini buku.", "Ini meja."] },
+    { text: "Ada baju baru.", speak: "Ada baju baru.", choices: ["Ada meja baru.", "Ada baju baru.", "Ada buku baru."] },
+    { text: "Saya suka baca.", speak: "Saya suka baca.", choices: ["Saya suka tidur.", "Saya suka makan.", "Saya suka baca."] },
+    { text: "Ayam makan pagi.", speak: "Ayam makan pagi.", choices: ["Ayam makan pagi.", "Ayam minum pagi.", "Ayam mandi pagi."] },
+    { text: "Mama pergi pasar.", speak: "Mama pergi pasar.", choices: ["Papa pergi pasar.", "Mama pergi kantor.", "Mama pergi pasar."] },
+    { text: "Kita bermain bola.", speak: "Kita bermain bola.", choices: ["Kita belajar bola.", "Kita bermain bola.", "Kita makan bola."] },
+    { text: "Bunga itu merah.", speak: "Bunga itu merah.", choices: ["Bunga itu putih.", "Bunga itu merah.", "Bunga itu besar."] },
+    { text: "Aku bisa membaca.", speak: "Aku bisa membaca.", choices: ["Aku bisa menulis.", "Aku bisa membaca.", "Aku bisa berhitung."] }
+  ],
+  angka: angkaLessons
+};
+
+const levelNames = { abjad: "Abjad", suku: "Suku Kata", kata: "Kata", kalimat: "Kalimat", angka: "Angka" };
+let currentLevel = "abjad";
+let currentIndex = 0;
+let score = 0;
+let soundEnabled = true;
+let abjadView = "single";
+let angkaView = "single";
+
+const wordText = document.querySelector("#wordText");
+const levelLabel = document.querySelector("#levelLabel");
+const progressLabel = document.querySelector("#progressLabel");
+const progressBar = document.querySelector("#progressBar");
+const answerChoices = document.querySelector("#answerChoices");
+const previousButton = document.querySelector("#previousButton");
+const nextButton = document.querySelector("#nextButton");
+const scoreElement = document.querySelector("#score");
+const soundToggle = document.querySelector("#soundToggle");
+const celebration = document.querySelector("#celebration");
+const abjadViewToggle = document.querySelector("#abjadViewToggle");
+const angkaViewToggle = document.querySelector("#angkaViewToggle");
+const wordWrap = document.querySelector(".word-wrap");
+
+function speak(text) {
+  if (!soundEnabled || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "id-ID";
+  utterance.rate = 0.78;
+  utterance.pitch = 1.08;
+
+  const voices = window.speechSynthesis.getVoices();
+  const indonesianVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith("id"));
+  if (indonesianVoice) utterance.voice = indonesianVoice;
+  window.speechSynthesis.speak(utterance);
+}
+
+function shuffle(items) {
+  return [...items].sort(() => Math.random() - 0.5);
+}
+
+function render() {
+  const lessonsForLevel = lessons[currentLevel];
+  const lesson = lessonsForLevel[currentIndex];
+
+  abjadViewToggle.hidden = currentLevel !== "abjad";
+  angkaViewToggle.hidden = currentLevel !== "angka";
+
+  if (currentLevel === "abjad" && abjadView === "all") {
+    renderAllAbjad();
+    progressLabel.textContent = "A sampai Z";
+    progressBar.style.width = "100%";
+    previousButton.disabled = true;
+    nextButton.disabled = true;
+    wordWrap.hidden = true;
+    return;
+  }
+
+  if (currentLevel === "angka" && angkaView === "all") {
+    renderAllAngka();
+    progressLabel.textContent = "1 sampai 100";
+    progressBar.style.width = "100%";
+    previousButton.disabled = true;
+    nextButton.disabled = true;
+    wordWrap.hidden = true;
+    return;
+  }
+
+  wordWrap.hidden = false;
+  nextButton.disabled = false;
+
+  wordText.textContent = lesson.text;
+  levelLabel.textContent = levelNames[currentLevel];
+  progressLabel.textContent = `${currentIndex + 1} dari ${lessonsForLevel.length}`;
+  progressBar.style.width = `${((currentIndex + 1) / lessonsForLevel.length) * 100}%`;
+  previousButton.disabled = currentIndex === 0;
+
+  answerChoices.innerHTML = "";
+  shuffle(lesson.choices).forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "answer-button";
+    button.textContent = choice;
+    button.addEventListener("click", () => checkAnswer(button, choice));
+    answerChoices.appendChild(button);
+  });
+}
+
+function renderAllAbjad() {
+  const lessonList = lessons.abjad;
+  answerChoices.innerHTML = "";
+  answerChoices.className = "all-abjad-grid";
+
+  lessonList.forEach((lesson) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "abjad-button";
+    button.textContent = lesson.text;
+    button.setAttribute("aria-label", `Huruf ${lesson.text}`);
+    button.addEventListener("click", () => speak(lesson.speak));
+    answerChoices.appendChild(button);
+  });
+}
+
+function renderAllAngka() {
+  answerChoices.innerHTML = "";
+  answerChoices.className = "all-angka-grid";
+
+  angkaLessons.forEach((lesson) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "angka-button";
+    button.textContent = lesson.text;
+    button.setAttribute("aria-label", `Angka ${lesson.text}, ${lesson.speak}`);
+    button.addEventListener("click", () => speak(lesson.speak));
+    answerChoices.appendChild(button);
+  });
+}
+
+function checkAnswer(button, choice) {
+  const lesson = lessons[currentLevel][currentIndex];
+  if (choice === lesson.text) {
+    button.classList.add("correct");
+    score += 1;
+    scoreElement.textContent = score;
+    speak(lesson.speak);
+    celebrate();
+  } else {
+    button.classList.add("wrong");
+    speak("Coba lagi");
+  }
+}
+
+function celebrate() {
+  const colors = ["#ff9e46", "#ffd76a", "#5d7ef6", "#56c891", "#f58da4"];
+  for (let i = 0; i < 18; i += 1) {
+    const piece = document.createElement("span");
+    piece.className = "confetti";
+    piece.style.left = `${10 + Math.random() * 80}%`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = `${Math.random() * 0.25}s`;
+    piece.style.transform = `rotate(${Math.random() * 180}deg)`;
+    celebration.appendChild(piece);
+    piece.addEventListener("animationend", () => piece.remove());
+  }
+}
+
+document.querySelectorAll(".level-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelector(".level-tab.active").classList.remove("active");
+    tab.classList.add("active");
+    currentLevel = tab.dataset.level;
+    currentIndex = 0;
+    render();
+  });
+});
+
+document.querySelectorAll(".abjad-view-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelector(".abjad-view-button.active").classList.remove("active");
+    button.classList.add("active");
+    abjadView = button.dataset.abjadView;
+    answerChoices.className = abjadView === "all" ? "all-abjad-grid" : "answer-grid";
+    render();
+  });
+});
+
+document.querySelectorAll(".angka-view-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelector(".angka-view-button.active").classList.remove("active");
+    button.classList.add("active");
+    angkaView = button.dataset.angkaView;
+    answerChoices.className = angkaView === "all" ? "all-angka-grid" : "answer-grid";
+    render();
+  });
+});
+
+document.querySelector("#wordButton").addEventListener("click", () => {
+  speak(lessons[currentLevel][currentIndex].speak);
+});
+
+previousButton.addEventListener("click", () => {
+  if (currentIndex > 0) {
+    currentIndex -= 1;
+    render();
+  }
+});
+
+nextButton.addEventListener("click", () => {
+  const list = lessons[currentLevel];
+  currentIndex = (currentIndex + 1) % list.length;
+  render();
+});
+
+soundToggle.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundToggle.classList.toggle("muted", !soundEnabled);
+  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+  soundToggle.setAttribute("aria-label", soundEnabled ? "Suara aktif" : "Suara mati");
+  if (soundEnabled) speak("Suara aktif");
+});
+
+window.speechSynthesis?.getVoices();
+render();
