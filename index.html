@@ -31,6 +31,7 @@
         </div>
       </header>
       <p id="voiceStatus" class="voice-status" aria-live="polite"></p>
+      <p id="progressStatus" class="progress-status" aria-live="polite"></p>
 
       <section class="lesson-card" aria-label="Pelajaran membaca">
         <nav class="level-tabs" aria-label="Level belajar">
@@ -65,6 +66,10 @@
                 <svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Zm4.5 2.5a7 7 0 0 1 0 9M18 5a10 10 0 0 1 0 14" /></svg>
               </span>
             </button>
+            <div id="wordIllustration" class="word-illustration" hidden>
+              <span id="illustrationEmoji" aria-hidden="true"></span>
+              <span id="illustrationCaption"></span>
+            </div>
           </div>
 
           <div id="answerChoices" class="answer-grid" aria-label="Pilihan jawaban"></div>

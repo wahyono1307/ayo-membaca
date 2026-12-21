@@ -63,14 +63,14 @@ const lessons = {
     { text: "sa - si - su", speak: "sa si su", choices: ["za - zi - zu", "sa - si - su", "ka - ki - ku"] }
   ],
   kata: [
-    { text: "baca", speak: "baca", choices: ["baca", "kaca", "saja"] },
-    { text: "mata", speak: "mata", choices: ["bata", "mata", "rasa"] },
-    { text: "kuda", speak: "kuda", choices: ["kuda", "buda", "puda"] },
-    { text: "bola", speak: "bola", choices: ["sola", "bola", "mola"] },
-    { text: "sapi", speak: "sapi", choices: ["sapi", "sali", "sari"] },
-    { text: "buku", speak: "buku", choices: ["bulu", "buku", "kuku"] },
-    { text: "rumah", speak: "rumah", choices: ["rumah", "runah", "rumal"] },
-    { text: "sekolah", speak: "sekolah", choices: ["seolah", "sekolah", "sekorah"] }
+    { text: "baca", speak: "baca", emoji: "📖", choices: ["baca", "kaca", "saja"] },
+    { text: "mata", speak: "mata", emoji: "👀", choices: ["bata", "mata", "rasa"] },
+    { text: "kuda", speak: "kuda", emoji: "🐴", choices: ["kuda", "buda", "puda"] },
+    { text: "bola", speak: "bola", emoji: "⚽", choices: ["sola", "bola", "mola"] },
+    { text: "sapi", speak: "sapi", emoji: "🐄", choices: ["sapi", "sali", "sari"] },
+    { text: "buku", speak: "buku", emoji: "📚", choices: ["bulu", "buku", "kuku"] },
+    { text: "rumah", speak: "rumah", emoji: "🏠", choices: ["rumah", "runah", "rumal"] },
+    { text: "sekolah", speak: "sekolah", emoji: "🏫", choices: ["seolah", "sekolah", "sekorah"] }
   ],
   kalimat: [
     { text: "Ini bola.", speak: "Ini bola.", choices: ["Ini bola.", "Ini buku.", "Ini meja."] },
@@ -86,6 +86,7 @@ const lessons = {
 };
 
 const levelNames = { abjad: "Abjad", suku: "Suku Kata", kata: "Kata", kalimat: "Kalimat", angka: "Angka" };
+const progressStorageKey = "ayo-membaca-progress-v1";
 let currentLevel = "abjad";
 let currentIndex = 0;
 let score = 0;
@@ -95,6 +96,7 @@ let angkaView = "single";
 const completedQuestions = new Set();
 let indonesianVoices = [];
 let selectedVoice = null;
+let progressStatusMessage = "";
 
 const wordText = document.querySelector("#wordText");
 const levelLabel = document.querySelector("#levelLabel");
@@ -111,7 +113,59 @@ const angkaViewToggle = document.querySelector("#angkaViewToggle");
 const wordWrap = document.querySelector(".word-wrap");
 const voiceSelect = document.querySelector("#voiceSelect");
 const voiceStatus = document.querySelector("#voiceStatus");
+const progressStatus = document.querySelector("#progressStatus");
+const wordIllustration = document.querySelector("#wordIllustration");
+const illustrationEmoji = document.querySelector("#illustrationEmoji");
+const illustrationCaption = document.querySelector("#illustrationCaption");
 let speechSequenceId = 0;
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressStorageKey) || "null");
+    if (!saved || typeof saved !== "object") return;
+
+    if (Number.isSafeInteger(saved.score) && saved.score >= 0) score = saved.score;
+    if (Object.hasOwn(lessons, saved.currentLevel)) {
+      currentLevel = saved.currentLevel;
+      if (Number.isSafeInteger(saved.currentIndex)
+        && saved.currentIndex >= 0
+        && saved.currentIndex < lessons[currentLevel].length) {
+        currentIndex = saved.currentIndex;
+      }
+    }
+
+    if (Array.isArray(saved.completedQuestions)) {
+      saved.completedQuestions.forEach((questionKey) => {
+        if (typeof questionKey !== "string") return;
+        const [level, indexText, extra] = questionKey.split(":");
+        const index = Number(indexText);
+        if (!extra && Object.hasOwn(lessons, level)
+          && Number.isSafeInteger(index)
+          && index >= 0
+          && index < lessons[level].length) {
+          completedQuestions.add(questionKey);
+        }
+      });
+    }
+  } catch {
+    progressStatusMessage = "Data kemajuan rusak; kemajuan baru akan disimpan dari awal.";
+    progressStatus.textContent = progressStatusMessage;
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(progressStorageKey, JSON.stringify({
+      score,
+      currentLevel,
+      currentIndex,
+      completedQuestions: [...completedQuestions]
+    }));
+    progressStatus.textContent = progressStatusMessage || "Kemajuan tersimpan di perangkat ini.";
+  } catch {
+    progressStatus.textContent = "Kemajuan tidak dapat disimpan di browser ini.";
+  }
+}
 
 function speak(text) {
   if (!soundEnabled || !("speechSynthesis" in window)) return;
@@ -187,6 +241,7 @@ function render() {
     previousButton.disabled = true;
     nextButton.disabled = true;
     wordWrap.hidden = true;
+    saveProgress();
     return;
   }
 
@@ -197,6 +252,7 @@ function render() {
     previousButton.disabled = true;
     nextButton.disabled = true;
     wordWrap.hidden = true;
+    saveProgress();
     return;
   }
 
@@ -205,6 +261,17 @@ function render() {
 
   wordText.textContent = lesson.text;
   levelLabel.textContent = levelNames[currentLevel];
+  const illustration = currentLevel === "kata" ? lesson : null;
+  wordIllustration.hidden = !illustration?.emoji;
+  if (illustration?.emoji) {
+    illustrationEmoji.textContent = illustration.emoji;
+    illustrationCaption.textContent = illustration.text;
+    wordIllustration.setAttribute("role", "img");
+    wordIllustration.setAttribute("aria-label", `Ilustrasi ${illustration.text}`);
+  } else {
+    wordIllustration.removeAttribute("role");
+    wordIllustration.removeAttribute("aria-label");
+  }
   progressLabel.textContent = `${currentIndex + 1} dari ${lessonsForLevel.length}`;
   progressBar.style.width = `${((currentIndex + 1) / lessonsForLevel.length) * 100}%`;
   previousButton.disabled = currentIndex === 0;
@@ -223,6 +290,7 @@ function render() {
     button.addEventListener("click", () => checkAnswer(button, choice));
     answerChoices.appendChild(button);
   });
+  saveProgress();
 }
 
 function renderAllAbjad() {
@@ -269,6 +337,7 @@ function checkAnswer(button, choice) {
     answerChoices.querySelectorAll("button").forEach((answerButton) => {
       answerButton.disabled = true;
     });
+    saveProgress();
     speak(lesson.speak);
     celebrate();
   } else {
@@ -294,10 +363,11 @@ function celebrate() {
 
 document.querySelectorAll(".level-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    document.querySelector(".level-tab.active").classList.remove("active");
-    tab.classList.add("active");
     currentLevel = tab.dataset.level;
     currentIndex = 0;
+    document.querySelectorAll(".level-tab").forEach((levelTab) => {
+      levelTab.classList.toggle("active", levelTab === tab);
+    });
     render();
   });
 });
@@ -357,4 +427,9 @@ loadIndonesianVoices();
 if ("speechSynthesis" in window) {
   window.speechSynthesis.addEventListener("voiceschanged", loadIndonesianVoices);
 }
+loadProgress();
+scoreElement.textContent = score;
+document.querySelectorAll(".level-tab").forEach((tab) => {
+  tab.classList.toggle("active", tab.dataset.level === currentLevel);
+});
 render();

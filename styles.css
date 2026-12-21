@@ -97,6 +97,17 @@ button { font: inherit; }
 
 .voice-status:not(:empty) { margin-top: 4px; }
 
+.progress-status {
+  min-height: 0;
+  margin: 0;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.progress-status:not(:empty) { margin-top: 4px; }
+
 .score {
   display: flex;
   align-items: center;
@@ -306,6 +317,34 @@ button { font: inherit; }
 }
 
 .word-wrap { text-align: center; }
+
+.word-illustration {
+  width: 132px;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 8px auto 0;
+  border: 2px solid #f2eadc;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fff9e8, #fff);
+  box-shadow: 0 7px 0 #f2eadc;
+}
+
+.word-illustration[hidden] { display: none; }
+
+#illustrationEmoji {
+  font-size: 54px;
+  line-height: 1.15;
+}
+
+#illustrationCaption {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 900;
+}
 
 .level-label {
   display: block;
