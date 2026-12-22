@@ -23,6 +23,13 @@ const angkaLessons = Array.from({ length: 100 }, (_, index) => {
   };
 });
 
+function makeVocabularyLessons(entries) {
+  return entries.map(([text, speak, emoji, meaning], index) => {
+    const distractors = [entries[(index + 1) % entries.length][0], entries[(index + 2) % entries.length][0]];
+    return { text, speak, emoji, meaning, choices: [text, ...distractors] };
+  });
+}
+
 const englishAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((text, index, letters) => ({
   text,
   speak: text,
@@ -33,16 +40,165 @@ const englishAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((text, index,
   ])]
 }));
 
-const englishWords = [
-  { text: "cat", speak: "cat", emoji: "🐱", choices: ["cat", "cap", "can"] },
-  { text: "dog", speak: "dog", emoji: "🐶", choices: ["dig", "dog", "dot"] },
-  { text: "sun", speak: "sun", emoji: "☀️", choices: ["sun", "son", "run"] },
-  { text: "book", speak: "book", emoji: "📚", choices: ["look", "book", "cook"] },
-  { text: "apple", speak: "apple", emoji: "🍎", choices: ["apple", "ample", "apply"] },
-  { text: "ball", speak: "ball", emoji: "⚽", choices: ["bell", "ball", "bill"] },
-  { text: "fish", speak: "fish", emoji: "🐟", choices: ["fish", "wish", "dish"] },
-  { text: "tree", speak: "tree", emoji: "🌳", choices: ["tree", "three", "free"] }
-];
+const englishWords = makeVocabularyLessons([
+  ["cat", "cat", "🐱", "hewan kecil yang mengeong"],
+  ["dog", "dog", "🐶", "hewan yang menggonggong"],
+  ["sun", "sun", "☀️", "matahari"],
+  ["book", "book", "📚", "buku untuk dibaca"],
+  ["apple", "apple", "🍎", "buah apel"],
+  ["ball", "ball", "⚽", "bola untuk bermain"],
+  ["fish", "fish", "🐟", "ikan yang hidup di air"],
+  ["tree", "tree", "🌳", "pohon yang rindang"],
+  ["bird", "bird", "🐦", "hewan yang bisa terbang"],
+  ["house", "house", "🏠", "rumah tempat tinggal"],
+  ["car", "car", "🚗", "mobil untuk bepergian"],
+  ["bus", "bus", "🚌", "bus untuk banyak penumpang"],
+  ["cup", "cup", "🥤", "cangkir untuk minum"],
+  ["chair", "chair", "🪑", "kursi untuk duduk"],
+  ["table", "table", "🪵", "meja untuk meletakkan barang"],
+  ["door", "door", "🚪", "pintu untuk masuk dan keluar"],
+  ["window", "window", "🪟", "jendela untuk melihat keluar"],
+  ["school", "school", "🏫", "sekolah tempat belajar"],
+  ["teacher", "teacher", "🧑‍🏫", "guru yang mengajar"],
+  ["student", "student", "🧑‍🎓", "murid yang belajar"],
+  ["mother", "mother", "👩", "ibu dalam keluarga"],
+  ["father", "father", "👨", "ayah dalam keluarga"],
+  ["brother", "brother", "👦", "saudara laki-laki"],
+  ["sister", "sister", "👧", "saudara perempuan"],
+  ["water", "water", "💧", "air untuk diminum"],
+  ["milk", "milk", "🥛", "susu untuk diminum"],
+  ["bread", "bread", "🍞", "roti untuk dimakan"],
+  ["rice", "rice", "🍚", "nasi untuk dimakan"],
+  ["egg", "egg", "🥚", "telur dari ayam"],
+  ["banana", "banana", "🍌", "buah pisang"],
+  ["orange", "orange", "🍊", "buah jeruk"],
+  ["flower", "flower", "🌼", "bunga yang harum"],
+  ["star", "star", "⭐", "bintang di langit"],
+  ["moon", "moon", "🌙", "bulan yang terlihat malam hari"],
+  ["cloud", "cloud", "☁️", "awan di langit"],
+  ["rain", "rain", "🌧️", "air yang turun dari awan"],
+  ["shoe", "shoe", "👟", "alas kaki untuk berjalan"],
+  ["shirt", "shirt", "👕", "baju untuk badan"],
+  ["hat", "hat", "🧢", "penutup kepala"],
+  ["bag", "bag", "🎒", "tas untuk membawa barang"],
+  ["pencil", "pencil", "✏️", "pensil untuk menulis"],
+  ["pen", "pen", "🖊️", "pulpen untuk menulis"],
+  ["clock", "clock", "⏰", "jam untuk melihat waktu"],
+  ["bed", "bed", "🛏️", "tempat untuk tidur"],
+  ["hand", "hand", "✋", "bagian tubuh untuk memegang"],
+  ["foot", "foot", "🦶", "bagian tubuh untuk melangkah"],
+  ["nose", "nose", "👃", "bagian wajah untuk mencium"],
+  ["eye", "eye", "👁️", "bagian wajah untuk melihat"],
+  ["ear", "ear", "👂", "bagian wajah untuk mendengar"],
+  ["mouth", "mouth", "👄", "bagian wajah untuk berbicara"]
+]);
+
+const arabicWords = makeVocabularyLessons([
+  ["بَيْتٌ", "بَيْتٌ", "🏠", "rumah"],
+  ["كِتَابٌ", "كِتَابٌ", "📚", "buku"],
+  ["قَلَمٌ", "قَلَمٌ", "✏️", "pena"],
+  ["مَدْرَسَةٌ", "مَدْرَسَةٌ", "🏫", "sekolah"],
+  ["مُعَلِّمٌ", "مُعَلِّمٌ", "🧑‍🏫", "guru laki-laki"],
+  ["تِلْمِيذٌ", "تِلْمِيذٌ", "🧑‍🎓", "murid laki-laki"],
+  ["وَلَدٌ", "وَلَدٌ", "👦", "anak laki-laki"],
+  ["بِنْتٌ", "بِنْتٌ", "👧", "anak perempuan"],
+  ["أُمٌّ", "أُمٌّ", "👩", "ibu"],
+  ["أَبٌ", "أَبٌ", "👨", "ayah"],
+  ["أَخٌ", "أَخٌ", "👦", "saudara laki-laki"],
+  ["أُخْتٌ", "أُخْتٌ", "👧", "saudara perempuan"],
+  ["مَاءٌ", "مَاءٌ", "💧", "air"],
+  ["لَبَنٌ", "لَبَنٌ", "🥛", "susu"],
+  ["خُبْزٌ", "خُبْزٌ", "🍞", "roti"],
+  ["أَرُزٌّ", "أَرُزٌّ", "🍚", "nasi"],
+  ["تُفَّاحَةٌ", "تُفَّاحَةٌ", "🍎", "buah apel"],
+  ["مَوْزَةٌ", "مَوْزَةٌ", "🍌", "buah pisang"],
+  ["بُرْتُقَالَةٌ", "بُرْتُقَالَةٌ", "🍊", "buah jeruk"],
+  ["سَمَكَةٌ", "سَمَكَةٌ", "🐟", "ikan"],
+  ["قِطَّةٌ", "قِطَّةٌ", "🐱", "kucing"],
+  ["كَلْبٌ", "كَلْبٌ", "🐶", "anjing"],
+  ["طَائِرٌ", "طَائِرٌ", "🐦", "burung"],
+  ["حِصَانٌ", "حِصَانٌ", "🐴", "kuda"],
+  ["بَقَرَةٌ", "بَقَرَةٌ", "🐄", "sapi"],
+  ["شَجَرَةٌ", "شَجَرَةٌ", "🌳", "pohon"],
+  ["زَهْرَةٌ", "زَهْرَةٌ", "🌼", "bunga"],
+  ["شَمْسٌ", "شَمْسٌ", "☀️", "matahari"],
+  ["قَمَرٌ", "قَمَرٌ", "🌙", "bulan"],
+  ["نَجْمَةٌ", "نَجْمَةٌ", "⭐", "bintang"],
+  ["سَحَابَةٌ", "سَحَابَةٌ", "☁️", "awan"],
+  ["مَطَرٌ", "مَطَرٌ", "🌧️", "hujan"],
+  ["بَابٌ", "بَابٌ", "🚪", "pintu"],
+  ["نَافِذَةٌ", "نَافِذَةٌ", "🪟", "jendela"],
+  ["كُرْسِيٌّ", "كُرْسِيٌّ", "🪑", "kursi"],
+  ["طَاوِلَةٌ", "طَاوِلَةٌ", "🪵", "meja"],
+  ["سَيَّارَةٌ", "سَيَّارَةٌ", "🚗", "mobil"],
+  ["حَافِلَةٌ", "حَافِلَةٌ", "🚌", "bus"],
+  ["حَقِيبَةٌ", "حَقِيبَةٌ", "🎒", "tas"],
+  ["حِذَاءٌ", "حِذَاءٌ", "👟", "sepatu"],
+  ["قَمِيصٌ", "قَمِيصٌ", "👕", "baju"],
+  ["سَرِيرٌ", "سَرِيرٌ", "🛏️", "tempat tidur"],
+  ["يَدٌ", "يَدٌ", "✋", "tangan"],
+  ["قَدَمٌ", "قَدَمٌ", "🦶", "kaki"],
+  ["عَيْنٌ", "عَيْنٌ", "👁️", "mata"],
+  ["أُذُنٌ", "أُذُنٌ", "👂", "telinga"],
+  ["أَنْفٌ", "أَنْفٌ", "👃", "hidung"],
+  ["فَمٌ", "فَمٌ", "👄", "mulut"],
+  ["سَاعَةٌ", "سَاعَةٌ", "⏰", "jam"],
+  ["مِفْتَاحٌ", "مِفْتَاحٌ", "🔑", "kunci"]
+]);
+
+const indonesianWords = makeVocabularyLessons([
+  ["baca", "baca", "📖", "kegiatan melihat dan memahami tulisan"],
+  ["mata", "mata", "👀", "bagian tubuh untuk melihat"],
+  ["kuda", "kuda", "🐴", "hewan yang dapat ditunggangi"],
+  ["bola", "bola", "⚽", "benda bulat untuk bermain"],
+  ["sapi", "sapi", "🐄", "hewan ternak yang menghasilkan susu"],
+  ["buku", "buku", "📚", "kumpulan halaman untuk dibaca"],
+  ["rumah", "rumah", "🏠", "tempat untuk tinggal"],
+  ["sekolah", "sekolah", "🏫", "tempat untuk belajar"],
+  ["kucing", "kucing", "🐱", "hewan yang suka mengeong"],
+  ["anjing", "anjing", "🐶", "hewan yang suka menggonggong"],
+  ["ikan", "ikan", "🐟", "hewan yang hidup di air"],
+  ["burung", "burung", "🐦", "hewan yang memiliki sayap"],
+  ["ayam", "ayam", "🐔", "unggas yang bertelur"],
+  ["bebek", "bebek", "🦆", "unggas yang pandai berenang"],
+  ["gajah", "gajah", "🐘", "hewan besar yang memiliki belalai"],
+  ["kelinci", "kelinci", "🐰", "hewan bertelinga panjang"],
+  ["monyet", "monyet", "🐵", "hewan yang pandai memanjat"],
+  ["apel", "apel", "🍎", "buah yang biasanya berwarna merah"],
+  ["pisang", "pisang", "🍌", "buah berkulit kuning"],
+  ["jeruk", "jeruk", "🍊", "buah bulat dengan rasa segar"],
+  ["mangga", "mangga", "🥭", "buah manis dengan biji besar"],
+  ["semangka", "semangka", "🍉", "buah besar dengan daging merah"],
+  ["anggur", "anggur", "🍇", "buah kecil yang tumbuh bergerombol"],
+  ["nanas", "nanas", "🍍", "buah berkulit kasar dan bermahkota"],
+  ["roti", "roti", "🍞", "makanan yang dibuat dari tepung"],
+  ["nasi", "nasi", "🍚", "beras yang sudah dimasak"],
+  ["susu", "susu", "🥛", "minuman putih yang bergizi"],
+  ["telur", "telur", "🥚", "bahan makanan dari ayam"],
+  ["air", "air", "💧", "cairan untuk diminum"],
+  ["bunga", "bunga", "🌼", "bagian tumbuhan yang indah"],
+  ["pohon", "pohon", "🌳", "tumbuhan besar yang memiliki batang"],
+  ["daun", "daun", "🍃", "bagian tumbuhan yang biasanya berwarna hijau"],
+  ["matahari", "matahari", "☀️", "benda langit yang memberi cahaya siang"],
+  ["bulan", "bulan", "🌙", "benda langit yang tampak pada malam hari"],
+  ["bintang", "bintang", "⭐", "benda bercahaya di langit malam"],
+  ["awan", "awan", "☁️", "kumpulan uap air di langit"],
+  ["hujan", "hujan", "🌧️", "air yang jatuh dari langit"],
+  ["mobil", "mobil", "🚗", "kendaraan beroda empat"],
+  ["sepeda", "sepeda", "🚲", "kendaraan yang dikayuh"],
+  ["bus", "bus", "🚌", "kendaraan besar untuk penumpang"],
+  ["kapal", "kapal", "🚢", "kendaraan yang berjalan di air"],
+  ["pesawat", "pesawat", "✈️", "kendaraan yang terbang di udara"],
+  ["kursi", "kursi", "🪑", "benda untuk duduk"],
+  ["meja", "meja", "🪵", "perabot untuk meletakkan barang"],
+  ["pintu", "pintu", "🚪", "bagian untuk masuk dan keluar"],
+  ["jendela", "jendela", "🪟", "bagian rumah untuk melihat ke luar"],
+  ["tas", "tas", "🎒", "wadah untuk membawa barang"],
+  ["sepatu", "sepatu", "👟", "alas kaki untuk berjalan"],
+  ["baju", "baju", "👕", "pakaian untuk badan"],
+  ["topi", "topi", "🧢", "penutup kepala"],
+  ["jam", "jam", "⏰", "alat untuk melihat waktu"]
+]);
 
 const englishSentences = [
   { text: "I see a cat.", speak: "I see a cat.", choices: ["I see a cat.", "I see a dog.", "I see a hat."] },
@@ -98,6 +254,7 @@ const hijaiyahLessons = [
 
 const lessons = {
   hijaiyah: hijaiyahLessons,
+  arabicWords,
   englishAlphabet,
   englishWords,
   englishSentences,
@@ -139,16 +296,7 @@ const lessons = {
     { text: "pa - pi - pu", speak: "pa pi pu", choices: ["pa - pi - pu", "fa - fi - fu", "wa - wi - wu"] },
     { text: "sa - si - su", speak: "sa si su", choices: ["za - zi - zu", "sa - si - su", "ka - ki - ku"] }
   ],
-  kata: [
-    { text: "baca", speak: "baca", emoji: "📖", choices: ["baca", "kaca", "saja"] },
-    { text: "mata", speak: "mata", emoji: "👀", choices: ["bata", "mata", "rasa"] },
-    { text: "kuda", speak: "kuda", emoji: "🐴", choices: ["kuda", "buda", "puda"] },
-    { text: "bola", speak: "bola", emoji: "⚽", choices: ["sola", "bola", "mola"] },
-    { text: "sapi", speak: "sapi", emoji: "🐄", choices: ["sapi", "sali", "sari"] },
-    { text: "buku", speak: "buku", emoji: "📚", choices: ["bulu", "buku", "kuku"] },
-    { text: "rumah", speak: "rumah", emoji: "🏠", choices: ["rumah", "runah", "rumal"] },
-    { text: "sekolah", speak: "sekolah", emoji: "🏫", choices: ["seolah", "sekolah", "sekorah"] }
-  ],
+  kata: indonesianWords,
   kalimat: [
     { text: "Ini bola.", speak: "Ini bola.", choices: ["Ini bola.", "Ini buku.", "Ini meja."] },
     { text: "Ada baju baru.", speak: "Ada baju baru.", choices: ["Ada meja baru.", "Ada baju baru.", "Ada buku baru."] },
@@ -164,12 +312,13 @@ const lessons = {
 
 const languageLevels = {
   indonesia: ["abjad", "suku", "kata", "kalimat", "angka"],
-  arab: ["hijaiyah"],
+  arab: ["hijaiyah", "arabicWords"],
   english: ["englishAlphabet", "englishWords", "englishSentences"]
 };
 const languageNames = { indonesia: "Bahasa Indonesia", arab: "Bahasa Arab", english: "Bahasa Inggris" };
 const levelNames = {
   hijaiyah: "Huruf Hijaiyah",
+  arabicWords: "Kosakata",
   abjad: "Abjad",
   suku: "Suku Kata",
   kata: "Kata",
@@ -507,7 +656,7 @@ function render() {
   wordText.textContent = lesson.text;
   wordText.hidden = practiceMode === "listen";
   wordText.lang = currentLanguage === "arab" ? "ar" : currentLanguage === "english" ? "en" : "id";
-  wordText.dir = currentLevel === "hijaiyah" ? "rtl" : "auto";
+  wordText.dir = currentLanguage === "arab" ? "rtl" : "auto";
   letterName.hidden = currentLevel !== "hijaiyah"
     || (practiceMode === "listen" && !completed);
   letterName.textContent = currentLevel === "hijaiyah" ? lesson.name : "";
@@ -521,11 +670,13 @@ function render() {
       : currentLevel === "hijaiyah" ? "Dengarkan nama huruf hijaiyah" : "Dengarkan kata"
   );
   levelLabel.textContent = levelNames[currentLevel];
-  const illustration = currentLevel === "kata" || currentLevel === "englishWords" ? lesson : null;
+  const illustration = currentLevel === "kata" || currentLevel === "englishWords" || currentLevel === "arabicWords"
+    ? lesson
+    : null;
   wordIllustration.hidden = !illustration?.emoji || (practiceMode === "listen" && !completed);
   if (illustration?.emoji) {
     illustrationEmoji.textContent = illustration.emoji;
-    illustrationCaption.textContent = illustration.text;
+    illustrationCaption.textContent = illustration.meaning || illustration.text;
     wordIllustration.setAttribute("role", "img");
     wordIllustration.setAttribute("aria-label", `Ilustrasi ${illustration.text}`);
   } else {
@@ -547,6 +698,8 @@ function render() {
     button.type = "button";
     button.className = "answer-button";
     button.textContent = choice;
+    button.lang = currentLanguage === "arab" ? "ar" : currentLanguage === "english" ? "en" : "id";
+    button.dir = currentLanguage === "arab" ? "rtl" : "auto";
     button.disabled = questionCompleted;
     if (questionCompleted && choice === lesson.text) button.classList.add("correct");
     button.addEventListener("click", () => checkAnswer(button, choice));
