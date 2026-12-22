@@ -23,6 +23,38 @@ const angkaLessons = Array.from({ length: 100 }, (_, index) => {
   };
 });
 
+const englishAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((text, index, letters) => ({
+  text,
+  speak: text,
+  choices: [...new Set([
+    text,
+    letters[(index - 1 + letters.length) % letters.length],
+    letters[(index + 1) % letters.length]
+  ])]
+}));
+
+const englishWords = [
+  { text: "cat", speak: "cat", emoji: "🐱", choices: ["cat", "cap", "can"] },
+  { text: "dog", speak: "dog", emoji: "🐶", choices: ["dig", "dog", "dot"] },
+  { text: "sun", speak: "sun", emoji: "☀️", choices: ["sun", "son", "run"] },
+  { text: "book", speak: "book", emoji: "📚", choices: ["look", "book", "cook"] },
+  { text: "apple", speak: "apple", emoji: "🍎", choices: ["apple", "ample", "apply"] },
+  { text: "ball", speak: "ball", emoji: "⚽", choices: ["bell", "ball", "bill"] },
+  { text: "fish", speak: "fish", emoji: "🐟", choices: ["fish", "wish", "dish"] },
+  { text: "tree", speak: "tree", emoji: "🌳", choices: ["tree", "three", "free"] }
+];
+
+const englishSentences = [
+  { text: "I see a cat.", speak: "I see a cat.", choices: ["I see a cat.", "I see a dog.", "I see a hat."] },
+  { text: "The sun is hot.", speak: "The sun is hot.", choices: ["The sun is hot.", "The sky is blue.", "The day is long."] },
+  { text: "This is my book.", speak: "This is my book.", choices: ["This is my bag.", "This is my book.", "That is my book."] },
+  { text: "I like apples.", speak: "I like apples.", choices: ["I like apples.", "I like oranges.", "I eat apples."] },
+  { text: "The dog can run.", speak: "The dog can run.", choices: ["The cat can run.", "The dog can run.", "The dog can hop."] },
+  { text: "A bird can fly.", speak: "A bird can fly.", choices: ["A bird can fly.", "A fish can swim.", "A bird can sing."] },
+  { text: "We play together.", speak: "We play together.", choices: ["We read together.", "We play together.", "We eat together."] },
+  { text: "I can read.", speak: "I can read.", choices: ["I can read.", "I can write.", "I can sing."] }
+];
+
 const hijaiyahLessons = [
   ["ا", "Alif", "أَلِف"],
   ["ب", "Ba", "بَاء"],
@@ -66,6 +98,9 @@ const hijaiyahLessons = [
 
 const lessons = {
   hijaiyah: hijaiyahLessons,
+  englishAlphabet,
+  englishWords,
+  englishSentences,
   abjad: [
     { text: "A", speak: "A", choices: ["A", "B", "C"] },
     { text: "B", speak: "B", choices: ["D", "B", "P"] },
@@ -127,8 +162,25 @@ const lessons = {
   angka: angkaLessons
 };
 
-const levelNames = { hijaiyah: "Huruf Hijaiyah", abjad: "Abjad", suku: "Suku Kata", kata: "Kata", kalimat: "Kalimat", angka: "Angka" };
+const languageLevels = {
+  indonesia: ["abjad", "suku", "kata", "kalimat", "angka"],
+  arab: ["hijaiyah"],
+  english: ["englishAlphabet", "englishWords", "englishSentences"]
+};
+const languageNames = { indonesia: "Bahasa Indonesia", arab: "Bahasa Arab", english: "Bahasa Inggris" };
+const levelNames = {
+  hijaiyah: "Huruf Hijaiyah",
+  abjad: "Abjad",
+  suku: "Suku Kata",
+  kata: "Kata",
+  kalimat: "Kalimat",
+  angka: "Angka",
+  englishAlphabet: "Alphabet",
+  englishWords: "Words",
+  englishSentences: "Sentences"
+};
 const progressStorageKey = "ayo-membaca-progress-v1";
+let currentLanguage = "arab";
 let currentLevel = "hijaiyah";
 let currentIndex = 0;
 let practiceMode = "read";
@@ -141,6 +193,7 @@ let gridOrder = "ordered";
 let orderedHijaiyah = hijaiyahLessons;
 let orderedAbjad = lessons.abjad;
 let orderedAngka = angkaLessons;
+let orderedEnglishAlphabet = englishAlphabet;
 const completedQuestions = new Set();
 const missedQuestions = new Set();
 let reviewQueue = null;
@@ -193,6 +246,10 @@ function loadProgress() {
         currentIndex = saved.currentIndex;
       }
     }
+    currentLanguage = Object.hasOwn(languageLevels, saved.currentLanguage)
+      && languageLevels[saved.currentLanguage].includes(currentLevel)
+      ? saved.currentLanguage
+      : getLanguageForLevel(currentLevel);
 
     if (Array.isArray(saved.completedQuestions)) {
       loadQuestionKeys(saved.completedQuestions, completedQuestions);
@@ -219,6 +276,7 @@ function saveProgress() {
   try {
     localStorage.setItem(progressStorageKey, JSON.stringify({
       score,
+      currentLanguage,
       currentLevel,
       currentIndex,
       practiceMode,
@@ -231,6 +289,10 @@ function saveProgress() {
   } catch {
     progressStatus.textContent = "Kemajuan tidak dapat disimpan di browser ini.";
   }
+}
+
+function getLanguageForLevel(level) {
+  return Object.keys(languageLevels).find((language) => languageLevels[language].includes(level)) || "arab";
 }
 
 function loadQuestionKeys(keys, destination) {
@@ -254,7 +316,7 @@ function loadQuestionKeys(keys, destination) {
 function speak(text) {
   if (!soundEnabled || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const language = currentLevel === "hijaiyah" ? "ar-SA" : "id-ID";
+  const language = { arab: "ar-SA", indonesia: "id-ID", english: "en-US" }[currentLanguage];
   const languagePrefix = language.slice(0, 2);
   const languageVoice = speechVoices.find((voice) => voice.lang.toLowerCase().startsWith(languagePrefix));
   const voice = selectedVoice?.lang.toLowerCase().startsWith(languagePrefix)
@@ -296,7 +358,7 @@ function loadSpeechVoices() {
 
   const selectedVoiceURI = selectedVoice?.voiceURI;
   speechVoices = window.speechSynthesis.getVoices()
-    .filter((voice) => /^(id|ar)/i.test(voice.lang));
+    .filter((voice) => /^(id|ar|en)/i.test(voice.lang));
   voiceSelect.replaceChildren(new Option("Otomatis", "auto"));
 
   speechVoices.forEach((voice, index) => {
@@ -316,8 +378,8 @@ function updateVoiceStatus() {
     return;
   }
 
-  const languagePrefix = currentLevel === "hijaiyah" ? "ar" : "id";
-  const languageName = languagePrefix === "ar" ? "Arab" : "Bahasa Indonesia";
+  const languagePrefix = { arab: "ar", indonesia: "id", english: "en" }[currentLanguage];
+  const languageName = languageNames[currentLanguage];
   const hasVoice = speechVoices.some((voice) => voice.lang.toLowerCase().startsWith(languagePrefix));
   voiceStatus.textContent = hasVoice
     ? ""
@@ -328,14 +390,43 @@ function shuffle(items) {
   return [...items].sort(() => Math.random() - 0.5);
 }
 
+function renderLevelTabs() {
+  const tabs = document.querySelector("#levelTabs");
+  const levels = languageLevels[currentLanguage];
+  tabs.style.setProperty("--level-count", levels.length);
+  tabs.replaceChildren(...levels.map((level) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `level-tab${currentLevel === level ? " active" : ""}`;
+    button.dataset.level = level;
+    button.textContent = levelNames[level];
+    button.setAttribute("aria-pressed", String(currentLevel === level));
+    button.addEventListener("click", () => {
+      currentLevel = level;
+      currentIndex = 0;
+      reviewQueue = null;
+      reviewPosition = 0;
+      render();
+    });
+    return button;
+  }));
+}
+
 function render() {
+  renderLevelTabs();
+  document.querySelectorAll(".language-tab").forEach((tab) => {
+    const active = tab.dataset.language === currentLanguage;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-pressed", String(active));
+  });
   const lessonsForLevel = lessons[currentLevel];
   const lessonIndex = getCurrentIndex();
   const lesson = lessonsForLevel[lessonIndex];
   const levelMisses = getLevelMisses();
 
   nextLabel.textContent = reviewQueue ? "Berikutnya" : "Selanjutnya";
-  const allGridVisible = (currentLevel === "abjad" && abjadView === "all")
+  const isAlphabet = currentLevel === "abjad" || currentLevel === "englishAlphabet";
+  const allGridVisible = (isAlphabet && abjadView === "all")
     || (currentLevel === "hijaiyah" && hijaiyahView === "all")
     || (currentLevel === "angka" && angkaView === "all");
   gridOrderToggle.hidden = !allGridVisible;
@@ -344,11 +435,14 @@ function render() {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
-  practiceModeToggle.hidden = (currentLevel === "abjad" && abjadView === "all")
+  practiceModeToggle.hidden = (isAlphabet && abjadView === "all")
     || (currentLevel === "hijaiyah" && hijaiyahView === "all")
     || (currentLevel === "angka" && angkaView === "all");
   hijaiyahViewToggle.hidden = currentLevel !== "hijaiyah";
-  abjadViewToggle.hidden = currentLevel !== "abjad";
+  abjadViewToggle.hidden = !isAlphabet;
+  abjadViewToggle.setAttribute("aria-label", currentLevel === "englishAlphabet" ? "Mode tampilan alphabet" : "Mode tampilan abjad");
+  abjadViewToggle.querySelector('[data-abjad-view="all"]').textContent =
+    currentLevel === "englishAlphabet" ? "Semua alphabet" : "Semua abjad";
   angkaViewToggle.hidden = currentLevel !== "angka";
   document.querySelectorAll(".practice-mode-button").forEach((button) => {
     const active = button.dataset.practiceMode === practiceMode;
@@ -367,14 +461,14 @@ function render() {
     ? `Keluar dari pengulangan (${reviewPosition + 1}/${reviewQueue.length})`
     : `Ulangi soal sulit (${levelMisses.length})`;
 
-  if (currentLevel === "abjad" && abjadView === "all") {
+  if (isAlphabet && abjadView === "all") {
     renderAllAbjad();
     progressLabel.textContent = "A sampai Z";
     progressBar.style.width = "100%";
     previousButton.disabled = true;
     nextButton.disabled = true;
     wordWrap.hidden = true;
-    masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessons.abjad.length}`;
+    masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessonsForLevel.length}`;
     reviewButton.hidden = true;
     saveProgress();
     return;
@@ -412,7 +506,7 @@ function render() {
   const completed = completedQuestions.has(getQuestionKey());
   wordText.textContent = lesson.text;
   wordText.hidden = practiceMode === "listen";
-  wordText.lang = currentLevel === "hijaiyah" ? "ar" : "id";
+  wordText.lang = currentLanguage === "arab" ? "ar" : currentLanguage === "english" ? "en" : "id";
   wordText.dir = currentLevel === "hijaiyah" ? "rtl" : "auto";
   letterName.hidden = currentLevel !== "hijaiyah"
     || (practiceMode === "listen" && !completed);
@@ -427,7 +521,7 @@ function render() {
       : currentLevel === "hijaiyah" ? "Dengarkan nama huruf hijaiyah" : "Dengarkan kata"
   );
   levelLabel.textContent = levelNames[currentLevel];
-  const illustration = currentLevel === "kata" ? lesson : null;
+  const illustration = currentLevel === "kata" || currentLevel === "englishWords" ? lesson : null;
   wordIllustration.hidden = !illustration?.emoji || (practiceMode === "listen" && !completed);
   if (illustration?.emoji) {
     illustrationEmoji.textContent = illustration.emoji;
@@ -486,6 +580,7 @@ function setGridOrder(order) {
   orderedHijaiyah = order === "random" ? shuffle(hijaiyahLessons) : hijaiyahLessons;
   orderedAbjad = order === "random" ? shuffle(lessons.abjad) : lessons.abjad;
   orderedAngka = order === "random" ? shuffle(angkaLessons) : angkaLessons;
+  orderedEnglishAlphabet = order === "random" ? shuffle(englishAlphabet) : englishAlphabet;
 }
 
 function renderAllHijaiyah() {
@@ -516,7 +611,8 @@ function renderAllHijaiyah() {
 }
 
 function renderAllAbjad() {
-  const lessonList = orderedAbjad;
+  const lessonList = currentLevel === "englishAlphabet" ? orderedEnglishAlphabet : orderedAbjad;
+  const levelLessons = lessons[currentLevel];
   answerChoices.innerHTML = "";
   answerChoices.className = "all-abjad-grid";
 
@@ -526,7 +622,7 @@ function renderAllAbjad() {
     button.className = "abjad-button";
     button.textContent = lesson.text;
     button.setAttribute("aria-label", `Huruf ${lesson.text}`);
-    if (completedQuestions.has(`${practiceMode}:abjad:${lessons.abjad.indexOf(lesson)}`)) {
+    if (completedQuestions.has(`${practiceMode}:${currentLevel}:${levelLessons.indexOf(lesson)}`)) {
       button.classList.add("mastered");
     }
     button.addEventListener("click", () => speak(lesson.speak));
@@ -604,15 +700,13 @@ function celebrate() {
   }
 }
 
-document.querySelectorAll(".level-tab").forEach((tab) => {
+document.querySelectorAll(".language-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    currentLevel = tab.dataset.level;
+    currentLanguage = tab.dataset.language;
+    currentLevel = languageLevels[currentLanguage][0];
     currentIndex = 0;
     reviewQueue = null;
     reviewPosition = 0;
-    document.querySelectorAll(".level-tab").forEach((levelTab) => {
-      levelTab.classList.toggle("active", levelTab === tab);
-    });
     render();
   });
 });
@@ -636,10 +730,7 @@ document.querySelectorAll(".hijaiyah-view-button").forEach((button) => {
 
 document.querySelectorAll(".abjad-view-button").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelector(".abjad-view-button.active").classList.remove("active");
-    button.classList.add("active");
     abjadView = button.dataset.abjadView;
-    answerChoices.className = abjadView === "all" ? "all-abjad-grid" : "answer-grid";
     render();
   });
 });
@@ -731,6 +822,7 @@ resetProgressButton.addEventListener("click", () => {
   }
 
   score = 0;
+  currentLanguage = "arab";
   currentLevel = "hijaiyah";
   currentIndex = 0;
   practiceMode = "read";
@@ -744,9 +836,6 @@ resetProgressButton.addEventListener("click", () => {
   reviewPosition = 0;
   progressStatusMessage = "Progres dan bintang sudah direset.";
   scoreElement.textContent = "0";
-  document.querySelectorAll(".level-tab").forEach((tab) => {
-    tab.classList.toggle("active", tab.dataset.level === currentLevel);
-  });
   document.querySelectorAll(".abjad-view-button").forEach((button) => {
     button.classList.toggle("active", button.dataset.abjadView === abjadView);
   });
@@ -765,7 +854,4 @@ if ("speechSynthesis" in window) {
 }
 loadProgress();
 scoreElement.textContent = score;
-document.querySelectorAll(".level-tab").forEach((tab) => {
-  tab.classList.toggle("active", tab.dataset.level === currentLevel);
-});
 render();

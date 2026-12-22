@@ -159,9 +159,67 @@ button { font: inherit; }
 
 .reset-button:hover { background: #ffeae8; }
 
+.lesson-layout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.language-sidebar {
+  position: sticky;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 1px solid rgba(220, 211, 193, 0.65);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 30px rgba(100, 82, 55, 0.07);
+}
+
+.language-sidebar-title {
+  padding: 2px 10px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.language-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  border: 0;
+  border-radius: 14px;
+  padding: 11px 12px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.language-tab small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.language-tab:hover { background: #fbf7ef; }
+.language-tab.active { background: #eef1ff; color: var(--blue-dark); }
+.language-tab.active small { color: #6473b7; }
+
 .lesson-card {
   overflow: hidden;
-  margin-top: 18px;
+  min-width: 0;
+  margin-top: 0;
   min-height: 650px;
   border: 1px solid rgba(220, 211, 193, 0.65);
   border-radius: 28px;
@@ -171,7 +229,7 @@ button { font: inherit; }
 
 .level-tabs {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(var(--level-count, 1), minmax(0, 1fr));
   height: 76px;
   border-bottom: 1px solid var(--line);
   background: #fffefb;
@@ -664,9 +722,21 @@ button { font: inherit; }
   .voice-control select { max-width: 120px; height: 42px; padding-left: 8px; }
   .reset-button { min-height: 40px; padding: 0 9px; font-size: 12px; }
   .voice-status { text-align: left; }
+  .lesson-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .language-sidebar {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 7px;
+    border-radius: 16px;
+  }
+  .language-sidebar-title { grid-column: 1 / -1; padding: 1px 6px 2px; font-size: 10px; }
+  .language-tab { align-items: center; gap: 1px; padding: 8px 3px; text-align: center; font-size: 13px; }
+  .language-tab small { font-size: 9px; }
   .lesson-card { min-height: 620px; border-radius: 22px; }
   .level-tabs { height: 66px; }
-  .level-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .level-tabs { grid-template-columns: repeat(var(--level-count, 1), minmax(0, 1fr)); }
   .level-tab { min-width: 0; padding: 0 2px; font-size: 11px; line-height: 1.1; overflow-wrap: anywhere; }
   .progress-row { grid-template-columns: 82px 1fr; height: 68px; padding: 0 18px; }
   .mastery-row { padding: 4px 18px; }
