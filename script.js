@@ -23,7 +23,49 @@ const angkaLessons = Array.from({ length: 100 }, (_, index) => {
   };
 });
 
+const hijaiyahLessons = [
+  ["ا", "Alif", "أَلِف"],
+  ["ب", "Ba", "بَاء"],
+  ["ت", "Ta", "تَاء"],
+  ["ث", "Tsa", "ثَاء"],
+  ["ج", "Jim", "جِيم"],
+  ["ح", "Ha (tebal)", "حَاء"],
+  ["خ", "Kha", "خَاء"],
+  ["د", "Dal", "دَال"],
+  ["ذ", "Dzal", "ذَال"],
+  ["ر", "Ra", "رَاء"],
+  ["ز", "Zai", "زَاي"],
+  ["س", "Sin", "سِين"],
+  ["ش", "Syin", "شِين"],
+  ["ص", "Shad", "صَاد"],
+  ["ض", "Dhad", "ضَاد"],
+  ["ط", "Tha", "طَاء"],
+  ["ظ", "Zha", "ظَاء"],
+  ["ع", "Ain", "عَيْن"],
+  ["غ", "Ghain", "غَيْن"],
+  ["ف", "Fa", "فَاء"],
+  ["ق", "Qaf", "قَاف"],
+  ["ك", "Kaf", "كَاف"],
+  ["ل", "Lam", "لَام"],
+  ["م", "Mim", "مِيم"],
+  ["ن", "Nun", "نُون"],
+  ["ه", "Ha", "هَاء"],
+  ["و", "Wau", "وَاو"],
+  ["ء", "Hamzah", "هَمْزَة"],
+  ["ي", "Ya", "يَاء"]
+].map(([text, name, speak], index, letters) => ({
+  text,
+  name,
+  speak,
+  choices: [...new Set([
+    text,
+    letters[(index - 1 + letters.length) % letters.length][0],
+    letters[(index + 1) % letters.length][0]
+  ])]
+}));
+
 const lessons = {
+  hijaiyah: hijaiyahLessons,
   abjad: [
     { text: "A", speak: "A", choices: ["A", "B", "C"] },
     { text: "B", speak: "B", choices: ["D", "B", "P"] },
@@ -85,27 +127,30 @@ const lessons = {
   angka: angkaLessons
 };
 
-const levelNames = { abjad: "Abjad", suku: "Suku Kata", kata: "Kata", kalimat: "Kalimat", angka: "Angka" };
+const levelNames = { hijaiyah: "Huruf Hijaiyah", abjad: "Abjad", suku: "Suku Kata", kata: "Kata", kalimat: "Kalimat", angka: "Angka" };
 const progressStorageKey = "ayo-membaca-progress-v1";
-let currentLevel = "abjad";
+let currentLevel = "hijaiyah";
 let currentIndex = 0;
 let practiceMode = "read";
 let score = 0;
 let soundEnabled = true;
+let hijaiyahView = "single";
 let abjadView = "single";
 let angkaView = "single";
 let gridOrder = "ordered";
+let orderedHijaiyah = hijaiyahLessons;
 let orderedAbjad = lessons.abjad;
 let orderedAngka = angkaLessons;
 const completedQuestions = new Set();
 const missedQuestions = new Set();
 let reviewQueue = null;
 let reviewPosition = 0;
-let indonesianVoices = [];
+let speechVoices = [];
 let selectedVoice = null;
 let progressStatusMessage = "";
 
 const wordText = document.querySelector("#wordText");
+const letterName = document.querySelector("#letterName");
 const levelLabel = document.querySelector("#levelLabel");
 const progressLabel = document.querySelector("#progressLabel");
 const progressBar = document.querySelector("#progressBar");
@@ -118,6 +163,7 @@ const soundToggle = document.querySelector("#soundToggle");
 const resetProgressButton = document.querySelector("#resetProgressButton");
 const celebration = document.querySelector("#celebration");
 const abjadViewToggle = document.querySelector("#abjadViewToggle");
+const hijaiyahViewToggle = document.querySelector("#hijaiyahViewToggle");
 const angkaViewToggle = document.querySelector("#angkaViewToggle");
 const gridOrderToggle = document.querySelector("#gridOrderToggle");
 const wordWrap = document.querySelector(".word-wrap");
@@ -157,6 +203,9 @@ function loadProgress() {
     if (saved.practiceMode === "listen" || saved.practiceMode === "read") {
       practiceMode = saved.practiceMode;
     }
+    if (saved.hijaiyahView === "single" || saved.hijaiyahView === "all") {
+      hijaiyahView = saved.hijaiyahView;
+    }
     if (saved.gridOrder === "ordered" || saved.gridOrder === "random") {
       setGridOrder(saved.gridOrder);
     }
@@ -173,6 +222,7 @@ function saveProgress() {
       currentLevel,
       currentIndex,
       practiceMode,
+      hijaiyahView,
       gridOrder,
       completedQuestions: [...completedQuestions],
       missedQuestions: [...missedQuestions]
@@ -204,7 +254,12 @@ function loadQuestionKeys(keys, destination) {
 function speak(text) {
   if (!soundEnabled || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const indonesianVoice = selectedVoice || indonesianVoices[0];
+  const language = currentLevel === "hijaiyah" ? "ar-SA" : "id-ID";
+  const languagePrefix = language.slice(0, 2);
+  const languageVoice = speechVoices.find((voice) => voice.lang.toLowerCase().startsWith(languagePrefix));
+  const voice = selectedVoice?.lang.toLowerCase().startsWith(languagePrefix)
+    ? selectedVoice
+    : languageVoice;
   const isSyllableLesson = currentLevel === "suku" && text.trim().split(/\s+/).length > 1;
   const parts = isSyllableLesson ? text.trim().split(/\s+/) : [text];
   const sequenceId = ++speechSequenceId;
@@ -214,10 +269,10 @@ function speak(text) {
     if (sequenceId !== speechSequenceId || partIndex >= parts.length) return;
 
     const utterance = new SpeechSynthesisUtterance(parts[partIndex]);
-    utterance.lang = "id-ID";
+    utterance.lang = language;
     utterance.rate = isSyllableLesson ? 0.68 : 0.78;
     utterance.pitch = 1.08;
-    if (indonesianVoice) utterance.voice = indonesianVoice;
+    if (voice) utterance.voice = voice;
 
     utterance.onend = () => {
       partIndex += 1;
@@ -232,7 +287,7 @@ function speak(text) {
   speakNextPart();
 }
 
-function loadIndonesianVoices() {
+function loadSpeechVoices() {
   if (!("speechSynthesis" in window)) {
     voiceSelect.disabled = true;
     voiceStatus.textContent = "Browser ini tidak mendukung suara otomatis.";
@@ -240,21 +295,33 @@ function loadIndonesianVoices() {
   }
 
   const selectedVoiceURI = selectedVoice?.voiceURI;
-  indonesianVoices = window.speechSynthesis.getVoices()
-    .filter((voice) => voice.lang.toLowerCase().startsWith("id"));
+  speechVoices = window.speechSynthesis.getVoices()
+    .filter((voice) => /^(id|ar)/i.test(voice.lang));
   voiceSelect.replaceChildren(new Option("Otomatis", "auto"));
 
-  indonesianVoices.forEach((voice, index) => {
+  speechVoices.forEach((voice, index) => {
     voiceSelect.add(new Option(`${voice.name} (${voice.lang})`, String(index)));
   });
-  selectedVoice = indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI) || null;
+  selectedVoice = speechVoices.find((voice) => voice.voiceURI === selectedVoiceURI) || null;
   voiceSelect.value = selectedVoice
-    ? String(indonesianVoices.indexOf(selectedVoice))
+    ? String(speechVoices.indexOf(selectedVoice))
     : "auto";
 
-  voiceStatus.textContent = indonesianVoices.length
+  updateVoiceStatus();
+}
+
+function updateVoiceStatus() {
+  if (!("speechSynthesis" in window)) {
+    voiceStatus.textContent = "Browser ini tidak mendukung suara otomatis.";
+    return;
+  }
+
+  const languagePrefix = currentLevel === "hijaiyah" ? "ar" : "id";
+  const languageName = languagePrefix === "ar" ? "Arab" : "Bahasa Indonesia";
+  const hasVoice = speechVoices.some((voice) => voice.lang.toLowerCase().startsWith(languagePrefix));
+  voiceStatus.textContent = hasVoice
     ? ""
-    : "Suara Bahasa Indonesia belum tersedia; akan digunakan suara bawaan browser.";
+    : `Suara ${languageName} belum tersedia; akan digunakan suara bawaan browser.`;
 }
 
 function shuffle(items) {
@@ -269,6 +336,7 @@ function render() {
 
   nextLabel.textContent = reviewQueue ? "Berikutnya" : "Selanjutnya";
   const allGridVisible = (currentLevel === "abjad" && abjadView === "all")
+    || (currentLevel === "hijaiyah" && hijaiyahView === "all")
     || (currentLevel === "angka" && angkaView === "all");
   gridOrderToggle.hidden = !allGridVisible;
   document.querySelectorAll(".grid-order-button").forEach((button) => {
@@ -277,7 +345,9 @@ function render() {
     button.setAttribute("aria-pressed", String(active));
   });
   practiceModeToggle.hidden = (currentLevel === "abjad" && abjadView === "all")
+    || (currentLevel === "hijaiyah" && hijaiyahView === "all")
     || (currentLevel === "angka" && angkaView === "all");
+  hijaiyahViewToggle.hidden = currentLevel !== "hijaiyah";
   abjadViewToggle.hidden = currentLevel !== "abjad";
   angkaViewToggle.hidden = currentLevel !== "angka";
   document.querySelectorAll(".practice-mode-button").forEach((button) => {
@@ -285,6 +355,12 @@ function render() {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  document.querySelectorAll(".hijaiyah-view-button").forEach((button) => {
+    const active = button.dataset.hijaiyahView === hijaiyahView;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  updateVoiceStatus();
   masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessonsForLevel.length}`;
   reviewButton.hidden = levelMisses.length === 0;
   reviewButton.textContent = reviewQueue
@@ -299,6 +375,19 @@ function render() {
     nextButton.disabled = true;
     wordWrap.hidden = true;
     masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessons.abjad.length}`;
+    reviewButton.hidden = true;
+    saveProgress();
+    return;
+  }
+
+  if (currentLevel === "hijaiyah" && hijaiyahView === "all") {
+    renderAllHijaiyah();
+    progressLabel.textContent = `Semua ${lessons.hijaiyah.length} huruf`;
+    progressBar.style.width = "100%";
+    previousButton.disabled = true;
+    nextButton.disabled = true;
+    wordWrap.hidden = true;
+    masteryLabel.textContent = `Dikuasai ${getLevelMastery()} dari ${lessons.hijaiyah.length}`;
     reviewButton.hidden = true;
     saveProgress();
     return;
@@ -320,17 +409,25 @@ function render() {
   wordWrap.hidden = false;
   nextButton.disabled = false;
 
+  const completed = completedQuestions.has(getQuestionKey());
   wordText.textContent = lesson.text;
   wordText.hidden = practiceMode === "listen";
+  wordText.lang = currentLevel === "hijaiyah" ? "ar" : "id";
+  wordText.dir = currentLevel === "hijaiyah" ? "rtl" : "auto";
+  letterName.hidden = currentLevel !== "hijaiyah"
+    || (practiceMode === "listen" && !completed);
+  letterName.textContent = currentLevel === "hijaiyah" ? lesson.name : "";
   listenInstruction.hidden = practiceMode !== "listen";
   document.querySelector("#wordButton").classList.toggle("listening", practiceMode === "listen");
+  document.querySelector("#wordButton").classList.toggle("hijaiyah-letter", currentLevel === "hijaiyah");
   document.querySelector("#wordButton").setAttribute(
     "aria-label",
-    practiceMode === "listen" ? "Putar ulang suara soal" : "Dengarkan kata"
+    practiceMode === "listen"
+      ? "Putar ulang suara soal"
+      : currentLevel === "hijaiyah" ? "Dengarkan nama huruf hijaiyah" : "Dengarkan kata"
   );
   levelLabel.textContent = levelNames[currentLevel];
   const illustration = currentLevel === "kata" ? lesson : null;
-  const completed = completedQuestions.has(getQuestionKey());
   wordIllustration.hidden = !illustration?.emoji || (practiceMode === "listen" && !completed);
   if (illustration?.emoji) {
     illustrationEmoji.textContent = illustration.emoji;
@@ -386,8 +483,36 @@ function getLevelMisses() {
 
 function setGridOrder(order) {
   gridOrder = order;
+  orderedHijaiyah = order === "random" ? shuffle(hijaiyahLessons) : hijaiyahLessons;
   orderedAbjad = order === "random" ? shuffle(lessons.abjad) : lessons.abjad;
   orderedAngka = order === "random" ? shuffle(angkaLessons) : angkaLessons;
+}
+
+function renderAllHijaiyah() {
+  answerChoices.innerHTML = "";
+  answerChoices.className = "all-hijaiyah-grid";
+
+  orderedHijaiyah.forEach((lesson) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "hijaiyah-button";
+    button.setAttribute("aria-label", `Huruf ${lesson.name}`);
+    if (completedQuestions.has(`${practiceMode}:hijaiyah:${hijaiyahLessons.indexOf(lesson)}`)) {
+      button.classList.add("mastered");
+    }
+
+    const glyph = document.createElement("span");
+    glyph.className = "hijaiyah-glyph";
+    glyph.lang = "ar";
+    glyph.dir = "rtl";
+    glyph.textContent = lesson.text;
+    const name = document.createElement("span");
+    name.className = "hijaiyah-name";
+    name.textContent = lesson.name;
+    button.append(glyph, name);
+    button.addEventListener("click", () => speak(lesson.speak));
+    answerChoices.appendChild(button);
+  });
 }
 
 function renderAllAbjad() {
@@ -498,7 +623,14 @@ document.querySelectorAll(".practice-mode-button").forEach((button) => {
     reviewQueue = null;
     reviewPosition = 0;
     render();
-    if (practiceMode === "listen") speak(lessons[currentLevel][currentIndex].speak);
+    if (practiceMode === "listen") speak(lessons[currentLevel][getCurrentIndex()].speak);
+  });
+});
+
+document.querySelectorAll(".hijaiyah-view-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    hijaiyahView = button.dataset.hijaiyahView;
+    render();
   });
 });
 
@@ -539,18 +671,23 @@ document.querySelectorAll(".angka-view-button").forEach((button) => {
 document.querySelectorAll(".grid-order-button").forEach((button) => {
   button.addEventListener("click", () => {
     setGridOrder(button.dataset.gridOrder);
+    document.querySelectorAll(".grid-order-button").forEach((orderButton) => {
+      const active = orderButton.dataset.gridOrder === gridOrder;
+      orderButton.classList.toggle("active", active);
+      orderButton.setAttribute("aria-pressed", String(active));
+    });
     render();
   });
 });
 
 document.querySelector("#wordButton").addEventListener("click", () => {
-  speak(lessons[currentLevel][currentIndex].speak);
+  speak(lessons[currentLevel][getCurrentIndex()].speak);
 });
 
 voiceSelect.addEventListener("change", () => {
   selectedVoice = voiceSelect.value === "auto"
     ? null
-    : indonesianVoices[Number(voiceSelect.value)] || null;
+    : speechVoices[Number(voiceSelect.value)] || null;
 });
 
 previousButton.addEventListener("click", () => {
@@ -594,14 +731,13 @@ resetProgressButton.addEventListener("click", () => {
   }
 
   score = 0;
-  currentLevel = "abjad";
+  currentLevel = "hijaiyah";
   currentIndex = 0;
   practiceMode = "read";
+  hijaiyahView = "single";
   abjadView = "single";
   angkaView = "single";
-  gridOrder = "ordered";
-  orderedAbjad = lessons.abjad;
-  orderedAngka = angkaLessons;
+  setGridOrder("ordered");
   completedQuestions.clear();
   missedQuestions.clear();
   reviewQueue = null;
@@ -614,15 +750,18 @@ resetProgressButton.addEventListener("click", () => {
   document.querySelectorAll(".abjad-view-button").forEach((button) => {
     button.classList.toggle("active", button.dataset.abjadView === abjadView);
   });
+  document.querySelectorAll(".hijaiyah-view-button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.hijaiyahView === hijaiyahView);
+  });
   document.querySelectorAll(".angka-view-button").forEach((button) => {
     button.classList.toggle("active", button.dataset.angkaView === angkaView);
   });
   render();
 });
 
-loadIndonesianVoices();
+loadSpeechVoices();
 if ("speechSynthesis" in window) {
-  window.speechSynthesis.addEventListener("voiceschanged", loadIndonesianVoices);
+  window.speechSynthesis.addEventListener("voiceschanged", loadSpeechVoices);
 }
 loadProgress();
 scoreElement.textContent = score;

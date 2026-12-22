@@ -36,7 +36,8 @@
 
       <section class="lesson-card" aria-label="Pelajaran membaca">
         <nav class="level-tabs" aria-label="Level belajar">
-          <button class="level-tab active" type="button" data-level="abjad">Abjad</button>
+          <button class="level-tab active" type="button" data-level="hijaiyah">Hijaiyah</button>
+          <button class="level-tab" type="button" data-level="abjad">Abjad</button>
           <button class="level-tab" type="button" data-level="suku">Suku Kata</button>
           <button class="level-tab" type="button" data-level="kata">Kata</button>
           <button class="level-tab" type="button" data-level="kalimat">Kalimat</button>
@@ -63,11 +64,15 @@
             <button class="abjad-view-button active" type="button" data-abjad-view="single">Satu per satu</button>
             <button class="abjad-view-button" type="button" data-abjad-view="all">Semua abjad</button>
           </div>
+          <div id="hijaiyahViewToggle" class="abjad-view-toggle" aria-label="Mode tampilan huruf hijaiyah" hidden>
+            <button class="hijaiyah-view-button active" type="button" data-hijaiyah-view="single">Satu per satu</button>
+            <button class="hijaiyah-view-button" type="button" data-hijaiyah-view="all">Semua huruf</button>
+          </div>
           <div id="angkaViewToggle" class="abjad-view-toggle" aria-label="Mode tampilan angka" hidden>
             <button class="angka-view-button active" type="button" data-angka-view="single">Satu per satu</button>
             <button class="angka-view-button" type="button" data-angka-view="all">Semua angka</button>
           </div>
-          <div id="gridOrderToggle" class="abjad-view-toggle" role="group" aria-label="Urutan abjad dan angka" hidden>
+          <div id="gridOrderToggle" class="abjad-view-toggle" role="group" aria-label="Urutan huruf dan angka" hidden>
             <button class="grid-order-button active" type="button" data-grid-order="ordered" aria-pressed="true">Urut</button>
             <button class="grid-order-button" type="button" data-grid-order="random" aria-pressed="false">Acak</button>
           </div>
@@ -75,6 +80,7 @@
             <span id="levelLabel" class="level-label">Suku Kata</span>
             <button id="wordButton" class="word-button" type="button" aria-label="Dengarkan kata">
               <span id="wordText">ba - bi - bu</span>
+              <span id="letterName" class="letter-name" hidden></span>
               <span id="listenInstruction" class="listen-instruction" hidden>Dengarkan baik-baik, lalu pilih jawaban.</span>
               <span class="listen-badge" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Zm4.5 2.5a7 7 0 0 1 0 9M18 5a10 10 0 0 1 0 14" /></svg>
