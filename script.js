@@ -144,7 +144,7 @@ const arabicWords = makeVocabularyLessons([
   ["فَمٌ", "فَمٌ", "👄", "mulut"],
   ["سَاعَةٌ", "سَاعَةٌ", "⏰", "jam"],
   ["مِفْتَاحٌ", "مِفْتَاحٌ", "🔑", "kunci"]
-]);
+]).map((lesson, index) => ({ ...lesson, audio: `audio/ar/word-${String(index + 1).padStart(2, "0")}.wav` }));
 
 const indonesianWords = makeVocabularyLessons([
   ["baca", "baca", "📖", "kegiatan melihat dan memahami tulisan"],
@@ -245,6 +245,7 @@ const hijaiyahLessons = [
   text,
   name,
   speak,
+  audio: `audio/ar/letter-${String(index + 1).padStart(2, "0")}.wav`,
   choices: [...new Set([
     text,
     letters[(index - 1 + letters.length) % letters.length][0],
@@ -349,6 +350,8 @@ let reviewQueue = null;
 let reviewPosition = 0;
 let speechVoices = [];
 let selectedVoice = null;
+let currentAudio = null;
+const bundledArabicVoiceValue = "bundled-arabic";
 let progressStatusMessage = "";
 
 const wordText = document.querySelector("#wordText");
@@ -462,15 +465,36 @@ function loadQuestionKeys(keys, destination) {
   });
 }
 
-function speak(text) {
-  if (!soundEnabled || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
+function speak(text, audioPath) {
+  if (!soundEnabled) return;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  currentAudio?.pause();
+  currentAudio = null;
+
   const language = { arab: "ar-SA", indonesia: "id-ID", english: "en-US" }[currentLanguage];
   const languagePrefix = language.slice(0, 2);
   const languageVoice = speechVoices.find((voice) => voice.lang.toLowerCase().startsWith(languagePrefix));
   const voice = selectedVoice?.lang.toLowerCase().startsWith(languagePrefix)
     ? selectedVoice
     : languageVoice;
+  const hasArabicVoice = speechVoices.some((speechVoice) => speechVoice.lang.toLowerCase().startsWith("ar"));
+  if (currentLanguage === "arab" && audioPath
+    && (voiceSelect.value === bundledArabicVoiceValue || !hasArabicVoice)) {
+    const audio = new Audio(audioPath);
+    currentAudio = audio;
+    audio.addEventListener("ended", () => {
+      if (currentAudio === audio) currentAudio = null;
+    }, { once: true });
+    audio.addEventListener("error", () => {
+      voiceStatus.textContent = "Audio Arab bawaan aplikasi gagal diputar.";
+    }, { once: true });
+    audio.play().catch(() => {
+      voiceStatus.textContent = "Audio Arab bawaan aplikasi gagal diputar.";
+    });
+    return;
+  }
+  if (!("speechSynthesis" in window)) return;
+
   const isSyllableLesson = currentLevel === "suku" && text.trim().split(/\s+/).length > 1;
   const parts = isSyllableLesson ? text.trim().split(/\s+/) : [text];
   const sequenceId = ++speechSequenceId;
@@ -499,16 +523,19 @@ function speak(text) {
 }
 
 function loadSpeechVoices() {
+  const previousSelection = voiceSelect.value;
+  const selectedVoiceURI = selectedVoice?.voiceURI;
+  voiceSelect.replaceChildren(new Option("Otomatis", "auto"));
+  voiceSelect.add(new Option("Arab (bawaan aplikasi)", bundledArabicVoiceValue));
+
   if (!("speechSynthesis" in window)) {
-    voiceSelect.disabled = true;
-    voiceStatus.textContent = "Browser ini tidak mendukung suara otomatis.";
+    voiceSelect.value = bundledArabicVoiceValue;
+    voiceStatus.textContent = "Suara Arab tersedia; suara lain memerlukan dukungan browser.";
     return;
   }
 
-  const selectedVoiceURI = selectedVoice?.voiceURI;
   speechVoices = window.speechSynthesis.getVoices()
     .filter((voice) => /^(id|ar|en)/i.test(voice.lang));
-  voiceSelect.replaceChildren(new Option("Otomatis", "auto"));
 
   speechVoices.forEach((voice, index) => {
     voiceSelect.add(new Option(`${voice.name} (${voice.lang})`, String(index)));
@@ -516,20 +543,28 @@ function loadSpeechVoices() {
   selectedVoice = speechVoices.find((voice) => voice.voiceURI === selectedVoiceURI) || null;
   voiceSelect.value = selectedVoice
     ? String(speechVoices.indexOf(selectedVoice))
-    : "auto";
+    : previousSelection === bundledArabicVoiceValue || !speechVoices.some((voice) => voice.lang.toLowerCase().startsWith("ar"))
+      ? bundledArabicVoiceValue
+      : "auto";
 
   updateVoiceStatus();
 }
 
 function updateVoiceStatus() {
   if (!("speechSynthesis" in window)) {
-    voiceStatus.textContent = "Browser ini tidak mendukung suara otomatis.";
+    voiceStatus.textContent = currentLanguage === "arab"
+      ? "Menggunakan suara Arab bawaan aplikasi."
+      : "Browser ini tidak mendukung suara otomatis untuk bahasa ini.";
     return;
   }
 
   const languagePrefix = { arab: "ar", indonesia: "id", english: "en" }[currentLanguage];
   const languageName = languageNames[currentLanguage];
   const hasVoice = speechVoices.some((voice) => voice.lang.toLowerCase().startsWith(languagePrefix));
+  if (currentLanguage === "arab" && (!hasVoice || voiceSelect.value === bundledArabicVoiceValue)) {
+    voiceStatus.textContent = "Menggunakan suara Arab bawaan aplikasi.";
+    return;
+  }
   voiceStatus.textContent = hasVoice
     ? ""
     : `Suara ${languageName} belum tersedia; akan digunakan suara bawaan browser.`;
@@ -758,7 +793,7 @@ function renderAllHijaiyah() {
     name.className = "hijaiyah-name";
     name.textContent = lesson.name;
     button.append(glyph, name);
-    button.addEventListener("click", () => speak(lesson.speak));
+    button.addEventListener("click", () => speak(lesson.speak, lesson.audio));
     answerChoices.appendChild(button);
   });
 }
@@ -823,7 +858,7 @@ function checkAnswer(button, choice) {
     }
     render();
     saveProgress();
-    speak(lesson.speak);
+    speak(lesson.speak, lesson.audio);
     celebrate();
   } else {
     missedQuestions.add(questionKey);
@@ -870,7 +905,10 @@ document.querySelectorAll(".practice-mode-button").forEach((button) => {
     reviewQueue = null;
     reviewPosition = 0;
     render();
-    if (practiceMode === "listen") speak(lessons[currentLevel][getCurrentIndex()].speak);
+    if (practiceMode === "listen") {
+      const lesson = lessons[currentLevel][getCurrentIndex()];
+      speak(lesson.speak, lesson.audio);
+    }
   });
 });
 
@@ -896,7 +934,8 @@ reviewButton.addEventListener("click", () => {
     reviewQueue = getLevelMisses().map((questionKey) => Number(questionKey.split(":")[2]));
     reviewPosition = 0;
     if (reviewQueue.length > 0 && practiceMode === "listen") {
-      speak(lessons[currentLevel][getCurrentIndex()].speak);
+      const lesson = lessons[currentLevel][getCurrentIndex()];
+      speak(lesson.speak, lesson.audio);
     }
   }
   render();
@@ -925,13 +964,15 @@ document.querySelectorAll(".grid-order-button").forEach((button) => {
 });
 
 document.querySelector("#wordButton").addEventListener("click", () => {
-  speak(lessons[currentLevel][getCurrentIndex()].speak);
+  const lesson = lessons[currentLevel][getCurrentIndex()];
+  speak(lesson.speak, lesson.audio);
 });
 
 voiceSelect.addEventListener("change", () => {
   selectedVoice = voiceSelect.value === "auto"
     ? null
     : speechVoices[Number(voiceSelect.value)] || null;
+  updateVoiceStatus();
 });
 
 previousButton.addEventListener("click", () => {
@@ -952,11 +993,19 @@ nextButton.addEventListener("click", () => {
     currentIndex = (currentIndex + 1) % list.length;
   }
   render();
-  if (reviewQueue && practiceMode === "listen") speak(lessons[currentLevel][getCurrentIndex()].speak);
+  if (reviewQueue && practiceMode === "listen") {
+    const lesson = lessons[currentLevel][getCurrentIndex()];
+    speak(lesson.speak, lesson.audio);
+  }
 });
 
 soundToggle.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
+  if (!soundEnabled) {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    currentAudio?.pause();
+    currentAudio = null;
+  }
   soundToggle.classList.toggle("muted", !soundEnabled);
   soundToggle.setAttribute("aria-pressed", String(soundEnabled));
   soundToggle.setAttribute("aria-label", soundEnabled ? "Suara aktif" : "Suara mati");
